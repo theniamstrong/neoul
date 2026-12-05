@@ -1,0 +1,2543 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<script>try{const t=localStorage.getItem('neoul-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>너울 · neoul</title>
+<link rel="icon" type="image/png" href="../branding/neoul-icon.png">
+<style>
+/* neoul colours: dark is the default; light follows Windows or the 도구 menu. */
+:root {
+  color-scheme: dark;
+  --ground: #1b1d21;
+  --surface: #23262b;
+  --raised: #2a2d33;
+  --line: #34373e;
+  --line-strong: #4a4d55;
+  --ink: #ece7dc;
+  --ink-2: #b9b4a7;
+  --ink-3: #9b968c;
+  --sel-bg: #eadfbf;
+  --sel-ink: #1b1d21;
+  --wordmark: #eadfbf;
+  --led: #e8892f;
+  --copper: #c8643a;
+  --danger-ink: #e58a6a;
+  --ok: #9cc3a0;
+  --scrim: #0c0d10b8;
+  --radius: 8px;
+  --radius-card: 12px;
+  --display: "Segoe UI","Malgun Gothic",sans-serif;
+  --ui: "Segoe UI","Malgun Gothic",sans-serif;
+  --led-off: #48505e;
+  font: 14px/1.45 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme=light] {
+  color-scheme: light;
+  --ground: #f1eee7;
+  --surface: #f7f5f0;
+  --raised: #e9e5dc;
+  --line: #d3cdc0;
+  --line-strong: #b9b2a3;
+  --ink: #1e2126;
+  --ink-2: #55595f;
+  --ink-3: #67635a;
+  --sel-bg: #23262b;
+  --sel-ink: #eadfbf;
+  --wordmark: #1e2126;
+  --copper: #b5532b;
+  --danger-ink: #a84a25;
+  --ok: #4f7a5a;
+  --scrim: #1e212666;
+  --led-off: #c4bdb0;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme=dark]) {
+    color-scheme: light;
+    --ground: #f1eee7;
+    --surface: #f7f5f0;
+    --raised: #e9e5dc;
+    --line: #d3cdc0;
+    --line-strong: #b9b2a3;
+    --ink: #1e2126;
+    --ink-2: #55595f;
+    --ink-3: #67635a;
+    --sel-bg: #23262b;
+    --sel-ink: #eadfbf;
+    --wordmark: #1e2126;
+    --copper: #b5532b;
+    --danger-ink: #a84a25;
+    --ok: #4f7a5a;
+      --scrim: #1e212666;
+  --led-off: #c4bdb0;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+::selection { background: var(--sel-bg); color: var(--sel-ink); }
+
+button,input,select { font: inherit; color: inherit; }
+
+button,select,input[type=number],input[type=text] {
+  min-height: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink);
+  padding: 0 12px;
+}
+
+select { padding-right: 8px; }
+
+button { cursor: pointer; white-space: nowrap; transition: background-color .16s ease-out, border-color .16s ease-out, color .16s ease-out; }
+button:hover,select:hover { border-color: var(--ink-3); }
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+button:disabled,select:disabled { opacity: .42; cursor: default; }
+
+button.active,[aria-pressed=true] {
+  border-color: var(--sel-bg);
+  background: var(--sel-bg);
+  color: var(--sel-ink);
+}
+
+button[data-key=toggleMute][aria-pressed=true],.alarm,.alarm:hover {
+  border-color: var(--copper);
+  background: var(--copper);
+  color: #fff8ef;
+}
+
+.danger { color: var(--danger-ink); }
+
+.primary,.primary:hover { background: var(--sel-bg); color: var(--sel-ink); border-color: var(--sel-bg); }
+
+.muted,small { color: var(--ink-3); }
+
+h1,h2,h3,p { margin: 0; }
+h1 { font: 700 32px/1.05 var(--display); letter-spacing: -.035em; }
+h2 { font: 700 22px/1.1 var(--display); }
+h3 { font-size: 14px; font-weight: 700; }
+
+/* Header: wordmark, tabs, tools. */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+}
+.top,.work { width: min(calc(100% - 48px),1440px); margin: auto; }
+.top,.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.top { min-height: 62px; gap: 24px; padding: 8px 0; }
+.brand { display: flex; align-items: center; }
+.brand-mark { display: block; width: 96px; height: auto; filter: url(#brand-ink); }
+.top nav { display: flex; gap: 5px; }
+.top nav button { background: transparent; border-color: transparent; color: var(--ink-2); font-weight: 600; }
+.top nav button:hover { color: var(--ink); background: var(--raised); border-color: transparent; }
+.top nav button.active { color: var(--ink); background: color-mix(in srgb,var(--sel-bg) 16%,var(--ground)); border-color: color-mix(in srgb,var(--sel-bg) 40%,var(--line)); }
+.top > button { min-height: 32px; border-radius: 999px; padding: 0 14px; background: transparent; }
+.top > button.alarm { background: var(--copper); }
+#connection { font-size: 12px; }
+.spacer { flex: 1; }
+
+.work { padding: 0 0 40px; display: grid; gap: 20px; }
+
+/* Practice strip under the header: a flat band, not a card. */
+#transport {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  padding: 12px 0;
+}
+.surface {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 20px;
+}
+.strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.strip+.strip { margin-top: 12px; }
+.label { font-size: 12px; color: var(--ink-3); font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.grow { flex: 1; min-width: 150px; }
+.strip select { max-width: 270px; }
+
+.meters { display: flex; gap: 14px; }
+.meter { display: grid; grid-template-columns: auto 84px; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); }
+.track,.tuner-track,.progress { position: relative; background: var(--line); border-radius: 999px; height: 4px; overflow: hidden; }
+.track span,.progress span { display: block; height: 100%; width: 0; background: var(--ok); }
+.progress span { background: var(--ink); }
+
+.status { min-height: 20px; color: var(--ink-3); font-size: 12px; white-space: pre-line; }
+.status:empty { display: none; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+
+
+/* 연주 · 뱅크: the original pads. Each scene keeps its own colour; a pressed pad lights up in it. */
+.stage { --slot: var(--sel-bg); }
+.stage .bar { align-items: end; }
+.stage h1 { font-size: clamp(26px,5vw,57px); }
+.stage-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.performance-toolbar { margin: 14px 0; }
+.performance-assignment { display: grid; gap: 8px; padding: 14px; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); }
+.performance-assignment select { width: 100%; }
+#songs .stage-grid { margin-top: 14px; }
+.slot-card { position: relative; display: grid; min-width: 0; }
+.slot-card:has(.slot-edit) .slot { padding-top: 18px; }
+.slot-edit { position: absolute; top: 8px; right: 8px; min-height: 28px; padding: 0 10px; font-size: 12px; background: var(--raised); }
+.slot {
+  --slot: var(--ink-3);
+  min-height: 120px;
+  text-align: left;
+  padding: 14px;
+  border-color: color-mix(in srgb,var(--slot) 29%,var(--line));
+  background: color-mix(in srgb,var(--slot) 8%,var(--surface));
+  color: var(--ink);
+  display: grid;
+  gap: 8px;
+  align-content: space-between;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.slot.scene-slot { border-color: color-mix(in srgb,var(--slot) 58%,var(--line)); background: color-mix(in srgb,var(--slot) 14%,var(--surface)); }
+.slot strong { font-size: 18px; color: var(--ink); }
+.slot span { color: color-mix(in srgb,var(--slot) 75%,var(--ink)); font-size: 12px; }
+:root[data-theme=light] .slot span { color: color-mix(in srgb,var(--slot) 35%,var(--ink)); }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .slot span { color: color-mix(in srgb,var(--slot) 35%,var(--ink)); } }
+.slot:hover { border-color: var(--slot); }
+.slot[aria-pressed=true] { border-color: var(--slot); background: color-mix(in srgb,var(--slot) 27%,var(--surface)); box-shadow: 0 0 0 1px var(--slot), 0 0 14px color-mix(in srgb,var(--slot) 35%,transparent); color: var(--ink); }
+.slot[data-action="enterPreset"] { --slot: var(--ink-3); }
+.slot[data-action="enterPreset"][aria-pressed=true] { --slot: var(--sel-bg); background: color-mix(in srgb,var(--sel-bg) 14%,var(--surface)); }
+.slot[data-action="enterPreset"]:disabled { background: transparent; opacity: .6; }
+.slot[data-action="enterPreset"]:disabled strong { color: var(--ink-3); font-weight: 500; }
+
+.setlist-rows { display: grid; gap: 0; margin-top: 24px; border-top: 1px solid var(--line-strong); }
+.setlist-rows h3,.setlist-rows .bar { padding: 12px 0 8px; margin: 0; }
+.setlist-rows .row { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.setlist-rows .row > button:first-child { text-align: left; white-space: normal; border: 0; background: transparent; padding: 0 10px; }
+.setlist-rows .row > button:first-child[aria-pressed=true] { background: var(--sel-bg); color: var(--sel-ink); }
+.setlist-rows .row > button:not(:first-child) { min-width: 36px; padding: 0; background: transparent; }
+.stage-scenes { margin-top: 14px; }
+
+/* 페달보드: the pedals keep their photographed faces; only the chrome around them joins the world. */
+.chain { display: grid; gap: 18px; }
+.chain-row { display: grid; grid-template-columns: var(--columns); gap: 16px; }
+.pedal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 232px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid #55585f;
+  background-color: #27282b;
+  color: #ece7dc;
+  --face-art: url("../skins/pedal-faces.png");
+  background-image: linear-gradient(
+    color-mix(in srgb,var(--model-tint,#090c16) 58%,#08090fe0) 0%,
+    color-mix(in srgb,var(--model-tint,#07090d) 18%,transparent) 48%,
+    color-mix(in srgb,var(--model-tint,#080910) 28%,#08090fa0) 100%),var(--face-art);
+  background-size: 100% 100%,400% 300%;
+  background-position: center,var(--tile-x) var(--tile-y);
+  box-shadow: 0 4px 10px #0007;
+}
+.pedal[data-source="1"],.pedal[data-source="2"] { --face-art: none; }
+.pedal.is-amp { background-image: linear-gradient(180deg,#3a3326 0,#232323 24%,#18191a 100%); border-color: #7d6f57; }
+.pedal[data-spatial="sai"] { --face-art: url("../skins/sai.webp"); }
+.pedal[data-spatial="gyeol"] { --face-art: url("../skins/gyeol.webp"); }
+.pedal[data-spatial="narae"] { --face-art: url("../skins/narae.webp"); }
+.pedal[data-spatial]:not([data-spatial=""]) { background-size: 100% 100%,cover; background-position: center; }
+.spatial-editor { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin: 10px 0; }
+.spatial-editor img { width: clamp(120px,18vw,210px); height: auto; border-radius: 6px; }
+.spatial-editor .params { flex: 1 1 310px; }
+.spatial-clock { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.chain-row .pedal:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(100% + 1px);
+  top: 50%;
+  width: 14px;
+  border-top: 1px solid var(--line-strong);
+  pointer-events: none;
+}
+.pedal[data-on=true] { border-color: var(--pedal); }
+.pedal.selected { outline: 2px solid var(--pedal); outline-offset: 2px; }
+.pedal.drop { outline: 2px dashed var(--led); outline-offset: 3px; }
+.pedal button { color: #ece7dc; }
+.pedal-face { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 3px 4px; min-height: 33px; white-space: normal; cursor: grab; }
+.pedal-face:hover { background: #ffffff0d; }
+.pedal-name { font-weight: 700; font-size: 13px; overflow-wrap: anywhere; text-shadow: 0 1px 3px #000; }
+.pedal-meta { display: flex; gap: 6px; align-items: center; }
+.pedal-model { display: block; margin: 0 4px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--model-tint,#d8dbe4); text-shadow: 0 1px 3px #000; }
+.pedal-controls { display: grid; grid-template-columns: repeat(var(--knob-columns,2),minmax(0,1fr)); align-content: start; gap: 8px 4px; margin: 4px 0 8px; }
+.pedal-controls .param { padding: 4px 0; gap: 4px; border: 0; min-width: 0; background: #0e1016d9; text-align: center; color: #ece7dc; }
+.pedal-controls .param > span { color: #b9b4a7; display: block; padding: 0 3px; font-size: 11px; font-weight: 650; line-height: 1.22; }
+.pedal-controls .param b { display: block; margin-top: 3px; font-size: 11px; color: #f2efe8; }
+.pedal-controls .param:has(select) { grid-column: 1 / -1; padding: 4px; text-align: left; }
+.pedal-controls select { min-height: 26px; padding: 0 4px; font-size: 12px; background: #1b1d21; color: #ece7dc; border-color: #4a4d55; }
+/* Knobs: a machined aluminium cap (brushed sheen, turned rings, a soft top-left highlight) on a black bezel, an
+   engraved pointer, and the setting lit as an arc around it in the pedal type's colour. The light stays put while the
+   pointer turns, as on a real knob. */
+.dial {
+  --arc: var(--type, var(--pedal, #eadfbf));
+  position: relative;
+  width: 28px;
+  height: 28px;
+  justify-self: center;
+  border-radius: 50%;
+  background: conic-gradient(from 225deg, var(--arc) 0 calc(var(--angle) + 135deg), #ffffff1f 0 270deg, transparent 0);
+  cursor: ns-resize;
+}
+.dial::before,.dial::after { content: ""; position: absolute; inset: max(4px, 8%); border-radius: 50%; pointer-events: none; }
+.dial::before {
+  background:
+    radial-gradient(circle at 34% 26%, #fffffff0 0, #ffffff66 12%, #ffffff00 38%),
+    repeating-radial-gradient(circle at 50% 50%, #ffffff14 0 1px, #0000000f 1px 2px),
+    conic-gradient(from 8deg, #e4e6e9, #8f939a 11%, #f1f2f4 22%, #858990 34%, #d6d9dd 46%, #7c8087 58%, #e9ebee 70%, #8c9097 83%, #e4e6e9);
+  box-shadow: 0 0 0 1.5px #0b0c0e, 0 0 0 2.5px #ffffff14, 0 4px 7px #000000cc, inset 0 1px 1px #ffffffd9, inset 0 -2px 3px #00000059;
+  transition: filter .16s ease-out;
+}
+.dial::after { transform: rotate(var(--angle));
+  background: linear-gradient(#1a1b1f, #26282d) center top 8% / max(2px, 5.5%) 34% no-repeat; }
+.dial:hover::before { filter: brightness(1.07); }
+.dial:focus-within { outline: 2px solid #eadfbf; outline-offset: 3px; }
+.editor:has(.editor-skin[data-on=false]) .dial { --arc: #8a867e; }
+.dial input[type=range] { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: ns-resize; touch-action: none; }
+.amp-channels { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.amp-channel { min-width: 0; padding: 4px; border: 1px solid color-mix(in srgb,var(--amp-tint,transparent) 60%,#ffffff2b); border-radius: 6px; background: linear-gradient(color-mix(in srgb,var(--amp-tint,transparent) 36%,#17191ae0),#17191ae0); }
+.amp-channel > button { width: 100%; }
+.amp-source { display: block; min-height: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #b9b4a7; }
+.led { width: 7px; height: 7px; border-radius: 50%; background: var(--led-off); flex: none; transition: background-color .16s ease-out, box-shadow .16s ease-out; }
+.pedal .led { background: #48505e; }
+.pedal[data-on=true] .led,[aria-pressed=true] > .led,[aria-pressed=true] .led { background: var(--pedal,var(--slot,var(--led))); box-shadow: 0 0 8px color-mix(in srgb,var(--pedal,var(--slot,var(--led))) 66%,transparent); }
+.pedal-bottom { display: flex; gap: 6px; align-items: center; margin-top: auto; }
+.pedal-actions button,.pedal-bottom button,.amp-channel > button { font-size: 12px; min-height: 26px; padding: 0 8px; background: #1b1d21cc; border-color: #4a4d55; }
+.pedal-bottom .stomp { flex: 1; min-height: 32px; background: linear-gradient(#31343c,#181b23); border-color: #777784; font-weight: 700; }
+.pedal-bottom .stomp[aria-pressed=true] { border-color: var(--pedal); color: #ece7dc; }
+.pedal-switches { margin-bottom: 6px; justify-content: center; }
+.pedal-switches button { min-height: 22px; padding: 0 6px; font-size: 11px; background: #1b1d21cc; border-color: #4a4d55; }
+
+.detail { min-height: 164px; }
+.detail-title { display: flex; align-items: baseline; gap: 12px; }
+.detail-title small { overflow-wrap: anywhere; }
+.params { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,150px),1fr)); gap: 0; margin-top: 14px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.param {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  padding: 10px 12px;
+  min-width: 0;
+  align-content: start;
+}
+.param > span { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; align-items: baseline; color: var(--ink-2); }
+.param b { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.param select { width: 100%; min-width: 0; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--ink); min-height: 24px; cursor: ew-resize; }
+input[type=number] { width: 76px; }
+.split-area { margin-top: 16px; }
+.audio-controls { display: grid; grid-template-columns: repeat(3,minmax(90px,1fr)); gap: 0; flex: 1; min-width: 300px; border-left: 1px solid var(--line); }
+.audio-controls .param { padding: 4px 12px; border-bottom: 0; }
+.audio-controls input { min-height: 16px; }
+
+/* Practice tools */
+.utility { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.utility .strip { margin-top: 10px; }
+.beats { display: flex; gap: 5px; }
+.beat { width: 7px; height: 7px; border-radius: 50%; background: var(--led-off); }
+.beat.active { background: var(--led); box-shadow: 0 0 8px color-mix(in srgb,var(--led) 66%,transparent); }
+.tempo-strip { gap: 8px; }
+.tempo-strip input[type=number] { font: 700 18px/1 var(--display); width: 76px; padding: 0 6px; text-align: center; }
+.tempo-strip .param { width: 200px; padding: 2px 12px; border: 0; border-left: 1px solid var(--line); }
+.tempo-strip .param input { min-height: 16px; }
+#transport > .strip > button:first-child { border-radius: 999px; }
+
+dialog {
+  max-width: min(560px,calc(100% - 28px));
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  padding: 20px;
+}
+dialog::backdrop { background: var(--scrim); }
+dialog form { display: grid; gap: 14px; min-width: 260px; }
+dialog .row { justify-content: flex-end; }
+dialog .bar button[aria-label] { min-width: 36px; padding: 0; background: transparent; }
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.menu-grid button { text-align: left; white-space: normal; }
+.menu-grid label { grid-column: 1/-1; display: grid; gap: 6px; }
+.menu-grid select { width: 100%; }
+.theme-row { grid-column: 1/-1; display: flex; align-items: center; gap: 8px; padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--line); }
+.theme-row > span { margin-right: auto; color: var(--ink-2); }
+.theme-row button { min-width: 64px; text-align: center; border-radius: 999px; }
+
+.tuner { text-align: center; width: 460px; }
+.tuner .bar { margin-bottom: 16px; }
+.tuner strong { display: block; font: 700 88px/1 var(--display); }
+.tuner-track { height: 14px; margin: 18px 0 8px; border-radius: 999px; background: linear-gradient(90deg,var(--line),var(--line) 46%,color-mix(in srgb,var(--ok) 45%,var(--line)) 50%,var(--line) 54%,var(--line)); }
+.tuner-track::before { content: ""; position: absolute; left: 50%; top: 0; height: 100%; border-left: 1px solid var(--ink); }
+.tuner-track i { display: block; position: absolute; left: 50%; top: 1px; bottom: 1px; width: 4px; background: var(--led); transform: translateX(-50%); border-radius: 2px; }
+
+fieldset { padding: 10px; margin: 0; border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; grid-column: 1/-1; }
+legend { padding: 0 6px; color: var(--ink-3); font-size: 12px; }
+
+.icon { width: 18px; height: 18px; flex: none; display: inline-block; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+button:has(> .icon) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+button:has(> .icon):not(:has(> span)) { padding: 0 9px; }
+
+[hidden] { display: none!important; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+@media(max-width:1050px) {
+  .chain-row { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .chain-row .pedal::after { display: none; }
+  .top { gap: 12px; }
+}
+@media(max-width:760px) {
+  .chain-row { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .utility { grid-template-columns: 1fr; }
+  .stage-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .top,.work { width: calc(100% - 24px); }
+  .audio-controls { min-width: 0; flex-basis: 100%; }
+  .strip select { max-width: 100%; }
+  .top nav { order: 3; flex-basis: 100%; }
+}
+
+/* One screen, Helix-style: top band · signal path · scenes · selected block · levels. */
+html,body { height: 100%; }
+body { display: grid; grid-template-rows: auto minmax(0,1fr) auto; height: 100vh; overflow: hidden; }
+header.band { position: static; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--ground); }
+.preset-nav,.band-tools,.band-global { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.band-global { margin-left: auto; }
+.band-global > button,#mute-slot > button { min-width: 0; }
+.preset-step { width: 36px; min-height: 52px; padding: 0; }
+.preset-badge { min-width: 62px; min-height: 52px; padding: 0 8px 0 12px; gap: 2px; border: 2px solid var(--sel-bg); background: transparent; color: var(--ink); font: 700 22px/1 var(--display); }
+.preset-badge:hover { background: color-mix(in srgb,var(--sel-bg) 12%,transparent); border-color: var(--sel-bg); }
+.preset-name { font: 700 clamp(26px,2.9vw,46px)/1.05 var(--display); letter-spacing: -.03em; max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
+.preset-name em { font-style: normal; color: var(--led); }
+.live-scene { display: inline-flex; align-items: center; gap: 10px; margin-left: 4px; padding-left: 16px; border-left: 1px solid var(--line); font: 700 22px/1.1 var(--display); color: color-mix(in srgb,var(--scene) 72%,var(--ink)); white-space: nowrap; }
+.live-scene .led { width: 10px; height: 10px; background: var(--scene); box-shadow: 0 0 10px color-mix(in srgb,var(--scene) 66%,transparent); }
+.bpm { display: inline-flex; align-items: baseline; gap: 4px; }
+.bpm input[type=number] { width: 72px; font: 700 18px/1 var(--display); text-align: center; padding: 0 6px; }
+#connection { font-size: 12px; }
+
+.desk { min-height: 0; overflow: auto; scrollbar-gutter: stable; display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: max-content max-content minmax(max-content,1fr); gap: 14px; padding: 14px 24px; }
+.status { padding: 0 2px; }
+
+/* The signal path: two rows joined at the right edge, blocks on a 2px line. */
+.path { --row-h: 124px; --gap: 22px; --line-y: 44px; --amp-h: 48px; padding: 0; }
+.path-grid { position: relative; display: grid; row-gap: var(--gap); }
+.path-row { position: relative; display: grid; grid-template-columns: repeat(var(--cols),minmax(0,1fr)); height: var(--row-h); }
+.path-row::before { content: ""; position: absolute; top: calc(var(--line-y) - 1px); height: 2px; background: var(--line-strong); }
+.path-row.first::before { left: calc(50% / var(--cols)); right: 0; }
+.path-row.second::before { left: 0; width: calc((var(--count) - .5) * 100% / var(--cols)); }
+.turn-a,.turn-b { position: absolute; pointer-events: none; border: 0 solid var(--line-strong); }
+.turn-a { top: calc(var(--line-y) - 1px); height: calc(var(--row-h) - var(--line-y) + var(--gap) / 2 + 1px); left: 12px; right: 0; border-right-width: 2px; border-bottom-width: 2px; border-bottom-right-radius: 12px; }
+.turn-b { top: calc(var(--row-h) + var(--gap) / 2 - 1px); height: calc(var(--gap) / 2 + var(--line-y) + 1px); left: 0; width: 14px; border-left-width: 2px; border-top-width: 2px; border-top-left-radius: 12px; }
+.cell { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; }
+.node { margin-top: calc(var(--line-y) - 15px); min-height: 30px; padding: 0 14px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--ground); color: var(--ink-2); font-size: 13px; }
+.block { position: relative; width: 66px; height: 88px; padding: 0; display: grid; place-items: center; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink-3); font: 700 15px/1 var(--display); letter-spacing: .02em; cursor: pointer; }
+.block:hover { border-color: var(--ink-3); color: var(--ink); }
+.block.selected { outline: 2px solid var(--sel-bg); outline-offset: 4px; }
+.block.drop { outline: 2px dashed var(--led); outline-offset: 4px; }
+.block .lane { position: absolute; top: 4px; right: 6px; font: 700 10px/1 var(--ui); font-style: normal; }
+.block.amp { width: 92px; grid-template-rows: 1fr 1fr; place-items: stretch; overflow: hidden; background: var(--surface); }
+.block.amp > span { display: grid; place-items: center; font-size: 14px; color: var(--ink-3); }
+.block.amp > span + span { border-top: 1px solid var(--line-strong); }
+.block.amp > span[data-on=true] { background: var(--a); color: var(--a-ink); }
+.cap { max-width: calc(100% - 6px); min-height: 26px; padding: 0 6px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--ink-2); font-size: 13px; }
+.cap span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cap:hover { background: var(--raised); color: var(--ink); }
+.cap[aria-pressed=true] { background: transparent; border-color: transparent; color: var(--ink); }
+.cap[aria-pressed=true]:hover { background: var(--raised); }
+
+/* Scenes: one wide strip each, lit in its own colour. */
+.scenes { display: flex; gap: 10px; align-items: stretch; }
+.scene { --slot: var(--ink-3); flex: 1 1 0; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; text-align: left; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.scene b { font: 700 20px/1 var(--display); color: color-mix(in srgb,var(--slot) 78%,var(--ink)); }
+.scene span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 600; }
+.scene:hover { border-color: color-mix(in srgb,var(--slot) 60%,var(--line)); }
+.scene[aria-pressed=true] { background: color-mix(in srgb,var(--slot) 18%,var(--surface)); border-color: var(--slot); color: var(--ink); box-shadow: 0 0 0 1px var(--slot), 0 0 14px color-mix(in srgb,var(--slot) 35%,transparent); }
+.scenes select { flex: 0 0 150px; min-height: 56px; }
+
+/* The selected block: name, switch and moves on the left; its knobs, large, on the right. */
+.editor { display: grid; grid-template-columns: minmax(220px,270px) minmax(0,1fr); gap: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.editor-head { display: grid; align-content: start; gap: 14px; padding: 20px 22px; border-right: 1px solid var(--line); }
+.editor-head h2 { font-size: 26px; letter-spacing: -.02em; }
+.editor-head small { display: block; margin-top: 4px; font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+.editor-head .skin { width: 100%; max-width: 200px; height: auto; border-radius: 8px; }
+.switch { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; font-weight: 700; }
+.switch::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--led-off); }
+.switch[aria-pressed=true] { background: var(--raised); color: var(--ink); border-color: var(--pedal); }
+.switch[aria-pressed=true]::before { background: var(--pedal); box-shadow: 0 0 8px color-mix(in srgb,var(--pedal) 66%,transparent); }
+.editor-body { display: grid; align-content: center; gap: 14px; padding: 18px 22px; min-width: 0; }
+.editor .params.few { grid-template-columns: repeat(auto-fill,minmax(200px,1fr)); }
+.editor .params.few .dial { width: 84px; height: 84px; }
+.editor .params.few .param b { font-size: 30px; }
+.editor .params.few .param > span > span { font-size: 15px; }
+/* Something to set up, not an emergency: amber LED on an outlined button (copper stays panic's and mute's). */
+button.needs { display: inline-flex; align-items: center; gap: 8px; border-color: var(--led); background: transparent; color: var(--ink); }
+button.needs::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--led); box-shadow: 0 0 8px color-mix(in srgb,var(--led) 66%,transparent); }
+.editor .params { margin: 0; border: 0; grid-template-columns: repeat(auto-fill,minmax(150px,1fr)); gap: 6px 14px; }
+.editor .param { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 14px; padding: 8px 4px; border: 0; }
+.editor .param > span { display: grid; gap: 4px; justify-content: start; }
+.editor .param > span > span { font-size: 13px; color: var(--ink-2); }
+.editor .param b { font: 700 22px/1 var(--display); color: var(--ink); }
+.editor .param:has(select) { flex-direction: column; align-items: stretch; gap: 6px; }
+.editor .dial { width: 56px; height: 56px; flex: none; }
+.amp-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.amp-col { display: grid; gap: 8px; align-content: start; padding: 12px 14px; border: 1px solid color-mix(in srgb,var(--pedal) 45%,var(--line)); border-radius: 10px; background: color-mix(in srgb,var(--pedal) 6%,transparent); }
+.amp-col small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+
+/* Levels and looper: one quiet row at the foot. */
+.levels { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--line); background: var(--ground); font-size: 13px; }
+.levels-label { color: var(--ink-2); font-weight: 700; }
+.levels select { max-width: 150px; min-height: 32px; }
+.levels .param { width: 122px; padding: 0; border: 0; gap: 2px; }
+.levels .param input { min-height: 16px; }
+.levels button { min-height: 32px; }
+.levels .divider { width: 1px; align-self: stretch; background: var(--line); }
+#loop-status { min-width: 64px; }
+.notice { color: var(--danger-ink); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.levels .param { width: 120px; }
+.menu-input { grid-column: 1/-1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.menu-input label { display: grid; gap: 6px; color: var(--ink-2); }
+.menu-input .param { border: 0; padding: 0; }
+.chip { display: inline-block; width: 14px; height: 14px; margin-right: 10px; border-radius: 4px; background: var(--pedal); vertical-align: 2px; }
+dialog.popover { position: fixed; margin: 0; padding: 8px; width: 320px; max-height: min(520px,calc(100vh - 140px)); overflow: auto; z-index: 10; }
+dialog.popover .preset-list { min-width: 0; }
+.preset-list button[aria-selected=true] { background: var(--sel-bg); color: var(--sel-ink); border-color: var(--sel-bg); }
+.preset-foot { padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; }
+/* The amp: two lanes split off the line after the last pedal and merge before 출력. */
+.path-row.second { height: auto; min-height: var(--row-h); }
+.cell.amp-split { display: grid; gap: 6px; justify-items: center; padding-top: calc(var(--line-y) - var(--amp-h) / 2); }
+.lane-cell .block { width: 76px; height: var(--amp-h); }
+.cell.amp-split::before { content: ""; position: absolute; top: calc(var(--line-y) - 1px); left: 6%; right: 6%; height: calc(var(--amp-h) + 38px); border: 2px solid var(--line-strong); border-top: 0; border-radius: 0 0 12px 12px; pointer-events: none; }
+.lane-cell { width: 100%; display: grid; justify-items: center; gap: 6px; position: relative; }
+@media(max-width:1300px) { .levels .param { width: 90px; } .levels .param:has([data-key=level]) { width: 116px; } .levels { gap: 8px 12px; } }
+:root[data-theme=light] .live-scene,:root[data-theme=light] .scene b { color: color-mix(in srgb,var(--scene,var(--slot)) 35%,var(--ink)); }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .live-scene,:root:not([data-theme=dark]) .scene b { color: color-mix(in srgb,var(--scene,var(--slot)) 35%,var(--ink)); } }
+.meters.stacked { display: grid; gap: 3px; }
+.meters.stacked .meter { grid-template-columns: 26px 96px; font-size: 11px; }
+
+dialog.wide { width: min(1120px,calc(100% - 48px)); max-width: none; max-height: calc(100vh - 48px); overflow: auto; }
+.preset-list { display: grid; gap: 4px; min-width: 340px; }
+.preset-list h3 { margin: 10px 0 4px; color: var(--ink-2); font-size: 13px; }
+.preset-list button { display: flex; gap: 14px; align-items: center; text-align: left; min-height: 42px; }
+.preset-list button b { min-width: 34px; font-size: 15px; }
+
+@media(max-width:1100px) {
+  .live-scene { margin-left: 0; padding-left: 0; border-left: 0; }
+  .editor { grid-template-columns: 1fr; }
+  .editor-head { border-right: 0; border-bottom: 1px solid var(--line); grid-template-columns: 1fr auto; align-items: center; }
+}
+
+/* Round 2 (user, 2026-12-01): drawn skins, full names inside the blocks, a power switch under each, one lit colour per
+   pedal type, on/off by brightness. Blocks and the settings panel are dark objects in both themes. */
+/* Square pedal tiles (user, 2026-12-01: "아까처럼 정사각형으로"); the two amp lanes stay low so the path keeps its height. */
+.path { --row-h: 131px; --gap: 16px; --line-y: 48px; --amp-h: 44px; }
+.block { width: 96px; height: 96px; padding: 0; display: block; overflow: hidden; border-radius: 10px;
+  border: 1.5px solid #4a4d55; background: #1d1f23; color: #ece7dc; text-align: left; box-shadow: 0 4px 10px #0007; }
+.block::before { content: ""; position: absolute; inset: 0; background: #1d1f23 var(--skin) center / cover no-repeat;
+  filter: brightness(.34) saturate(.3); transition: filter .16s ease-out; }
+.block[data-on=true] { border: 2px solid var(--type); box-shadow: 0 0 0 1px color-mix(in srgb,var(--type) 45%,transparent), 0 0 16px color-mix(in srgb,var(--type) 45%,transparent), 0 4px 10px #0007; }
+.block[data-on=true]::before { filter: none; }
+.block.plain::before { background: #2a2d33; }
+.block:hover { border-color: #9b968c; }
+.block[data-on=true]:hover { border-color: var(--type); }
+.block:hover::before { filter: brightness(.5) saturate(.45); }
+.block[data-on=true]:hover::before { filter: brightness(1.06); }
+.block-name { position: absolute; left: 8px; right: 6px; top: 7px; display: grid; gap: 1px;
+  font: 700 12px/1.2 var(--display); letter-spacing: -.01em; color: #cfc9bc; text-shadow: 0 1px 2px #000c; white-space: normal; overflow-wrap: break-word; word-break: keep-all; }
+.block-name small { font: 600 10.5px/1.2 var(--ui); color: inherit; opacity: .85; }
+.block[data-on=true] .block-name { color: #fbf7ee; text-shadow: 0 1px 3px #000e; }
+.block[data-on=true][data-ink=dark] .block-name { color: #1b1d21; text-shadow: 0 1px 1px #fff8; }
+.block.selected { outline: 2px solid var(--sel-bg); outline-offset: 4px; }
+.block .lane { z-index: 1; }
+.lane-cell .block { width: 96px; height: var(--amp-h); }
+.lane-cell .block::before { background-position: right bottom; }
+.lane-cell { gap: 4px; }
+.cell { gap: 5px; }
+.cell.amp-split { gap: 4px; }
+.cell.amp-split::before { height: calc(var(--amp-h) + 4px + 30px + 4px); }
+/* The power switch under a block: lit in the pedal type's colour, dark when bypassed. */
+.power { width: 30px; height: 30px; min-height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-3); }
+.power .icon { width: 16px; height: 16px; stroke-width: 2.2; }
+.power:hover { border-color: var(--ink-3); color: var(--ink); }
+.power[aria-pressed=true] { border-color: var(--type); background: color-mix(in srgb,var(--type) 18%,var(--surface)); color: var(--type);
+  box-shadow: 0 0 10px color-mix(in srgb,var(--type) 55%,transparent); }
+:root[data-theme=light] .power[aria-pressed=true] { color: color-mix(in srgb,var(--type) 55%,#1b1d21); }
+@media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .power[aria-pressed=true] { color: color-mix(in srgb,var(--type) 55%,#1b1d21); } }
+
+/* Eight scene buttons in one row, each in its own LED colour. */
+.scenes { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 8px; }
+.scene { min-height: 52px; padding: 0 12px; gap: 9px; }
+.scene b { font-size: 18px; }
+.scene span { font-size: 14px; line-height: 1.2; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+
+/* The settings panel: the pedal's wide skin behind the knobs, dimmed with the pedal; a scrim keeps the knobs legible. */
+.editor { position: relative; overflow: hidden; background: #1b1d21; border-color: #34373e; color: #ece7dc; --ink: #ece7dc; --ink-2: #b9b4a7; --ink-3: #9b968c; --surface: #23262b; --raised: #2a2d33; --line: #34373e; --line-strong: #4a4d55; --sel-bg: #eadfbf; --sel-ink: #1b1d21; }
+.editor-skin { position: absolute; inset: 0; background: #1b1d21 var(--skin) right center / cover no-repeat; filter: brightness(.38) saturate(.35); transition: filter .16s ease-out; }
+.editor-skin[data-on=true] { filter: none; }
+.editor-skin::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,#141518f2 0%,#141518e0 52%,#14151899 74%,#14151826 100%); }
+.editor > :not(.editor-skin) { position: relative; z-index: 1; }
+.editor-head { border-right-color: #ffffff1f; }
+.editor .chip { background: var(--type); box-shadow: 0 0 8px color-mix(in srgb,var(--type) 60%,transparent); }
+.editor .switch[aria-pressed=true] { border-color: var(--type); background: color-mix(in srgb,var(--type) 16%,#2a2d33); color: #ece7dc; }
+.editor .switch[aria-pressed=true]::before { background: var(--type); box-shadow: 0 0 8px color-mix(in srgb,var(--type) 66%,transparent); }
+.editor button,.editor select { background: #2a2d33cc; border-color: #4a4d55; color: #ece7dc; }
+.editor .param b { color: #fbf7ee; }
+.editor .amp-col { background: #14151880; border-color: color-mix(in srgb,var(--pedal) 45%,#4a4d55); }
+/* Many knobs reach the motif at the right: a denser scrim there, and a shadow under the readouts. */
+.editor:not(:has(.amp-col)):has(.params:not(.few) .param) .editor-skin::after { background: linear-gradient(90deg,#141518f2 0%,#141518eb 50%,#141518c4 76%,#1415188c 100%); }
+.editor .param b,.editor .param > span > span { text-shadow: 0 1px 3px #000d; }
+/* Pedals with many knobs (KOT, KST, Reverb) pack six to a row with smaller dials, so two rows hold them. */
+.editor-body > .params:not(.few) { grid-template-columns: repeat(auto-fill,minmax(136px,1fr)); gap: 2px 12px; }
+.editor-body > .params:not(.few) .param { gap: 10px; padding: 5px 2px; }
+.editor-body > .params:not(.few) .dial { width: 48px; height: 48px; }
+.editor-body > .params:not(.few) .param b { font-size: 19px; }
+.editor-body > .params:not(.few) .param > span > span { font-size: 12.5px; }
+.editor-body > .params:not(.few) .param:has(select) { gap: 4px; }
+.editor-body { padding: 14px 22px; }
+.desk { gap: 12px; padding: 12px 24px; }
+.amp-col > .row { flex-wrap: nowrap; }
+.amp-col > .row small { flex: 0 1 auto; min-width: 0; }
+.editor .amp-col > .row .param { flex-direction: row; align-items: center; gap: 8px; margin-left: auto; padding: 0; flex: none; }
+.amp-col > .row .param select { width: 96px; }
+.editor .amp-col .params { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2px 10px; }
+.editor .amp-col .param { gap: 10px; padding: 4px 2px; }
+.editor .amp-col .dial { width: 48px; height: 48px; }
+.editor .amp-col .param b { font-size: 19px; }
+/* Editor panel round 3 (user, 2026-12-05): pedal-face spacing, hardware controls, a settings sheet, drag preview. */
+.editor-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.editor .gear { flex: none; width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; background: #2a2d33cc; }
+.editor .gear .icon { width: 19px; height: 19px; }
+.head-switches { display: flex; align-items: flex-end; gap: 22px; margin: 4px 0 0 12px; }
+
+/* On/off: a cockpit toggle and its jewel lamp, without a plate (user, 2026-12-05: the box was too much). Two drawn images
+   (lever down, lever up) stacked; the current one shows. The lamp lens sits at the same place in both pictures; the app
+   lights it in the pedal type's colour. The pictures are 300 x 650 crops of the 1024 drawings. */
+.stomp { position: relative; display: inline-grid; justify-items: center; align-content: start; gap: 6px; min-height: 0; padding: 0;
+  border: 0; background: none; color: #b9b4a7; cursor: pointer; }
+.editor .stomp, .editor .stomp:hover { background: none; border: 0; }
+.toggle-plate { --w: 40px; --lamp-x: 50%; --lamp-y: 10.77%; --lamp-d: 32%; position: relative; display: block;
+  width: var(--w); height: calc(var(--w) * 650 / 300); transition: transform .08s ease-out; }
+.toggle-img { position: absolute; inset: 0; background: center / contain no-repeat; opacity: 0; transition: opacity .06s linear; }
+.toggle-img.off { background-image: url('../skins/toggle-bare-off.webp'); }
+.toggle-img.on { background-image: url('../skins/toggle-bare-on.webp'); }
+.stomp[aria-pressed=false] .toggle-img.off,.stomp[aria-pressed=true] .toggle-img.on { opacity: 1; }
+.toggle-lamp { position: absolute; left: var(--lamp-x); top: var(--lamp-y); width: var(--lamp-d); aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%,-50%); opacity: 0; transition: opacity .1s ease-out;
+  background: radial-gradient(circle at 42% 38%,#fff 0 8%,color-mix(in srgb,var(--type,#ffb547) 55%,#fff) 22%,var(--type,#ffb547) 48%,
+    color-mix(in srgb,var(--type,#ffb547) 55%,#000) 100%);
+  box-shadow: 0 0 6px 1px color-mix(in srgb,var(--type,#ffb547) 80%,transparent), 0 0 16px 4px color-mix(in srgb,var(--type,#ffb547) 40%,transparent); }
+.stomp[aria-pressed=true] .toggle-lamp { opacity: 1; }
+.stomp:active .toggle-plate { transform: translateY(1px); }
+.stomp:focus-visible { outline: none; }
+.stomp:focus-visible .toggle-plate { outline: 2px solid #eadfbf; outline-offset: 2px; border-radius: 8px; }
+.stomp.big .toggle-plate { --w: 50px; }
+.stomp.mini .toggle-plate { --w: 32px; }
+.editor .stomp.mini b { font: 600 12px/1.2 var(--ui); color: #b9b4a7; text-shadow: none; }
+.editor .stomp.mini[aria-pressed=true] b { color: #fbf7ee; }
+.hardware-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 28px; }
+
+/* Toggle lever: a bat handle on a bushing, the two settings beside it, the chosen one lit. */
+.lever { display: inline-flex; align-items: center; gap: 10px; min-height: 0; padding: 0; border: 0; background: none; color: #9b968c;
+  text-align: left; cursor: pointer; }
+.editor .lever, .editor .lever:hover { background: none; border: 0; }
+.lever-body { position: relative; flex: none; width: 26px; height: 46px; border-radius: 7px; background: linear-gradient(#2d3035,#141518);
+  box-shadow: inset 0 1px 0 #ffffff17, 0 1px 3px #000b, 0 0 0 1px #0b0c0e; }
+.lever-body::before { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px;
+  border-radius: 50%; background: radial-gradient(circle at 40% 35%, #eceef0, #8f939a 60%, #4c5056); box-shadow: 0 0 0 2px #0b0c0e; }
+.lever-body::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 19px; margin-left: -3px; border-radius: 3px;
+  background: linear-gradient(90deg,#82868d,#f3f4f6 45%,#9a9ea5); box-shadow: 0 1px 2px #000a; transform-origin: 50% 0;
+  transform: rotate(var(--lever,180deg)); transition: transform .12s ease-out; }
+.lever-labels { display: grid; gap: 2px; font: 600 12px/1.25 var(--ui); }
+.lever-labels small { font: 600 11.5px/1.2 var(--ui); color: #9b968c; margin-bottom: 1px; }
+.lever-labels span { display: flex; align-items: center; gap: 6px; color: #8a867e; }
+.lever-labels span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #3b3e45; }
+.lever-labels span.on { color: #fbf7ee; }
+.lever-labels span.on::before { background: var(--type,#eadfbf); box-shadow: 0 0 6px color-mix(in srgb,var(--type,#eadfbf) 70%,transparent); }
+
+/* Rotary selector: a black pointer knob over engraved positions, the legend (or a window) beside it. */
+.editor .param.choice { flex-direction: row; justify-content: flex-start; padding: 4px 2px; }
+.selector-dial { position: relative; flex: none; width: 58px; height: 58px; display: grid; place-items: center; }
+.selector-tick { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #50545b;
+  transform: rotate(var(--a)) translateY(-27px); }
+.selector-tick.on { background: var(--type,#eadfbf); box-shadow: 0 0 6px var(--type,#eadfbf); }
+.editor .selector-knob, .selector-knob { position: relative; width: 38px; height: 38px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #50535a, #212327 58%, #0c0d0f); box-shadow: 0 0 0 1.5px #0b0c0e, 0 3px 6px #000c, inset 0 1px 1px #ffffff2b; cursor: pointer; }
+.selector-knob::after { content: ""; position: absolute; left: 50%; top: 3px; width: 4px; height: 15px; margin-left: -2px; border-radius: 2px;
+  background: #f3f0e8; transform-origin: 50% 16px; transform: rotate(var(--angle)); transition: transform .12s ease-out; }
+.selector-text { display: grid; gap: 3px; min-width: 0; }
+.selector-text small { font: 600 11.5px/1.2 var(--ui); color: #9b968c; }
+.selector-legend { display: grid; gap: 1px; }
+.editor .selector-legend button { justify-content: flex-start; min-height: 0; padding: 1px 0; border: 0; background: none; color: #8a867e;
+  font: 600 12px/1.3 var(--ui); text-align: left; }
+.editor .selector-legend button[aria-pressed=true] { color: #fbf7ee; }
+.selector-window { display: block; min-width: 92px; padding: 4px 8px; border-radius: 4px; background: #0b0c0e;
+  box-shadow: inset 0 1px 3px #000d, 0 0 0 1px #ffffff14; font: 700 13px/1.2 var(--ui); color: var(--type,#eadfbf);
+  text-shadow: 0 0 6px color-mix(in srgb,var(--type,#eadfbf) 55%,transparent); white-space: nowrap; }
+
+/* A plug-in's own window. */
+.vst-row { align-items: center; gap: 10px; }
+.vst-row small { color: #9b968c; }
+.editor .vst-open { gap: 8px; padding: 0 14px; }
+.editor .vst-open .icon { width: 16px; height: 16px; }
+
+/* Pedals with few controls read like a pedal face: the knob, its name and value under it, with room between. */
+.editor-body > .params.few { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 48px; }
+.editor-body > .params.few .param:not(.choice) { flex-direction: column-reverse; align-items: center; gap: 10px; padding: 0; text-align: center; }
+.editor-body > .params.few .param:not(.choice) > span { justify-items: center; }
+.editor-body > .params:not(.few) { column-gap: 18px; }
+/* Smallest window (1280x820): a two-line name or a four-position legend must not push the panel past the desk. */
+.editor-head { gap: 10px; padding: 16px 20px 14px; }
+.editor-body > .params:not(.few) .selector-legend:has(> :nth-child(4)) { grid-template-columns: repeat(2,max-content); column-gap: 12px; }
+.levels .param > span { white-space: nowrap; }
+@media(max-width:1300px) { .levels .param:has([data-key=master]) { width: 104px; } }
+
+/* Round 4 (user, 2026-12-05): scenes as a 4x2 grid between the path and the editor (Helix, Quad Cortex; the user chose
+   the place), input and output as jack plates, a settings window like a desktop application's, keys in two layers. */
+.desk { grid-template-rows: max-content max-content minmax(max-content,1fr); gap: 10px; }
+.desk > .scenes { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px 8px; }
+.desk .scene { min-height: 42px; padding: 0 10px 0 14px; gap: 10px; }
+.desk .scene span { -webkit-line-clamp: 1; }
+kbd { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 7px; border: 1px solid var(--line-strong);
+  border-bottom-width: 2px; border-radius: 6px; background: var(--raised); font: 600 12px/1 var(--ui); color: var(--ink); }
+.scene .pad-key { margin-left: auto; min-width: 22px; height: 20px; padding: 0 5px; font-size: 11px; color: var(--ink-3); background: transparent; }
+.scene[aria-pressed=true] .pad-key { color: var(--ink-2); border-color: color-mix(in srgb,var(--slot) 55%,var(--line-strong)); }
+/* The foot row: one line again; the no-device button keeps it from wrapping. */
+.levels { padding: 6px 24px; }
+.levels > button { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.levels .meters.stacked { gap: 1px; }
+.cpu { margin-left: auto; display: inline-flex; align-items: baseline; gap: 5px; color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+.cpu b { font: 700 14px/1 var(--display); color: var(--ink); }
+.cpu.hot b,.cpu .xruns { color: var(--danger-ink); }
+.levels .meters.stacked .meter { font-size: 10px; line-height: 1.25; }
+/* Room for the second scene row at 1280x820: one-line pedal names, a tighter panel. */
+.desk { gap: 8px; }
+/* Scene cards grow with the window: 40px tall at 820, about 95px at 1190 (user, 2026-12-05: "너무너무너무 작다"). */
+.desk .scene { min-height: clamp(40px, calc(40px + (100vh - 820px) * .15), 96px); padding: 0 clamp(10px,1.2vw,18px) 0 clamp(14px,1.4vw,22px);
+  gap: clamp(10px, calc(10px + (100vh - 820px) * .016), 16px); }
+.desk .scene b { font-size: clamp(18px, calc(18px + (100vh - 820px) * .045), 34px); }
+.desk .scene span { font-size: clamp(14px, calc(14px + (100vh - 820px) * .024), 23px); }
+.desk .scene .led { width: clamp(7px, calc(7px + (100vh - 820px) * .013), 12px); height: clamp(7px, calc(7px + (100vh - 820px) * .013), 12px); }
+.desk .scene .pad-key { min-width: clamp(22px, calc(22px + (100vh - 820px) * .02), 30px); height: clamp(20px, calc(20px + (100vh - 820px) * .02), 28px);
+  font-size: clamp(11px, calc(11px + (100vh - 820px) * .008), 14px); }
+.editor-head h2 { font-size: 22px; }
+.editor-head small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-name { min-width: 0; }
+.editor-head { padding-top: 14px; }
+.editor-body { padding: 10px 22px; }
+.editor .amp-col { padding: 8px 12px; gap: 6px; }
+
+/* 결 · 사이 · 나래: dials in one row, their choices (each listing every position) and the TAP key in the next. */
+.editor-body > .params.spatial-picks { align-items: start; }
+.editor-body > .params:not(.few) .selector.wide { grid-column: span 2; }
+.editor-body > .params:not(.few) .selector.wide .selector-legend { grid-template-columns: repeat(2,max-content); column-gap: 14px; }
+.tap-control { gap: 10px; }
+.editor .tap-key,.tap-key { position: relative; flex: none; width: 46px; height: 46px; min-height: 0; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 40% 32%,#f4f5f6,#c3c6cb 46%,#868a91 82%,#62666c); color: #2a2c30;
+  box-shadow: 0 0 0 1.5px #0b0c0e, 0 3px 6px #000c, inset 0 -2px 3px #0005, inset 0 1px 1px #fff9; font: 800 10px/1 var(--ui); letter-spacing: .06em; }
+.editor .tap-key:hover { background: radial-gradient(circle at 40% 32%,#fff,#cdd0d5 46%,#8f939a 82%,#666a70); border: 0; }
+.tap-key:active { transform: translateY(1px) scale(.96); }
+.editor-body > .params.spatial-dials,.editor-body > .params.spatial-picks { grid-template-columns: repeat(auto-fill,minmax(124px,1fr)); }
+.tap-control .selector-window { min-width: 0; max-width: 92px; padding: 3px 6px; font-size: 11.5px; line-height: 1.3; white-space: normal; }
+
+/* Scenes lit like coloured LED pads (user, 2026-12-05: "동일한 색인데 명도 낮춰서 꺼진 거 켜진 거 구분"): every pad
+   wears its own scene colour, an idle one at low brightness and the live one at full brightness with a glow. Dark in
+   both themes, like the pedals. */
+.desk .scene { background: linear-gradient(color-mix(in srgb,var(--slot) 30%,#15161a),color-mix(in srgb,var(--slot) 19%,#0f1013));
+  border-color: color-mix(in srgb,var(--slot) 40%,#1b1c20); color: color-mix(in srgb,var(--slot) 30%,#bdb8ad); box-shadow: inset 0 1px 0 #ffffff0d; }
+:root .desk .scene b { color: color-mix(in srgb,var(--slot) 62%,#dcd7cc); }
+.desk .scene .led { background: color-mix(in srgb,var(--slot) 45%,#0b0c0e); box-shadow: inset 0 1px 1px #000a; }
+.desk .scene:hover:not([aria-pressed=true]) { background: linear-gradient(color-mix(in srgb,var(--slot) 40%,#15161a),color-mix(in srgb,var(--slot) 27%,#0f1013));
+  border-color: color-mix(in srgb,var(--slot) 58%,#1b1c20); }
+.desk .scene .pad-key { color: color-mix(in srgb,var(--slot) 40%,#8a857c); border-color: color-mix(in srgb,var(--slot) 34%,#2a2b30); background: transparent; }
+.desk .scene[aria-pressed=true] { color: #14151a; border-color: color-mix(in srgb,var(--slot) 60%,#fff);
+  background: radial-gradient(130% 150% at 28% 18%,color-mix(in srgb,var(--slot) 45%,#fff) 0%,var(--slot) 52%,color-mix(in srgb,var(--slot) 78%,#000) 100%);
+  box-shadow: 0 0 0 1px var(--slot), 0 0 22px color-mix(in srgb,var(--slot) 65%,transparent), inset 0 1px 0 #ffffff70; }
+.desk .scene[aria-pressed=true] b { color: #14151a; }
+.desk .scene[aria-pressed=true] .led { background: #fff; box-shadow: 0 0 6px #fff, 0 0 14px var(--slot); }
+.desk .scene[aria-pressed=true] .pad-key { color: #14151abb; border-color: #14151a44; }
+
+/* Jack plates: brushed dark metal with two screws, a chrome hex nut and a black socket on the signal line. */
+.io-cell { z-index: 1; }
+.jack-plate { position: relative; width: 76px; height: 96px; display: grid; grid-template-rows: 26px 44px minmax(0,1fr); justify-items: center;
+  align-items: center; border: 1.5px solid #4a4d55; border-radius: 10px; color: #cfc9bc;
+  background: linear-gradient(160deg,#3a3d44,#222428 58%,#1a1b1f); box-shadow: 0 4px 10px #0007, inset 0 1px 0 #ffffff14; }
+.jack-plate::before,.jack-plate::after { content: ""; position: absolute; bottom: 6px; left: 6px; width: 5px; height: 5px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%,#c3c6cb,#5d6168); box-shadow: 0 0 0 1px #0009; }
+.jack-plate::after { left: auto; right: 6px; }
+.jack-plate b { align-self: end; font: 700 12px/1 var(--display); letter-spacing: .02em; }
+.jack { position: relative; width: 30px; height: 30px; }
+.jack::before { content: ""; position: absolute; inset: 0; background: linear-gradient(155deg,#eceef0,#8f939a 46%,#4a4d53);
+  clip-path: polygon(25% 4%,75% 4%,99% 50%,75% 96%,25% 96%,1% 50%); }
+.jack::after { content: ""; position: absolute; inset: 7px; border-radius: 50%;
+  background: radial-gradient(circle,#050506 42%,#25272b 56%,#a3a7ad 70%,#3b3e43 100%); box-shadow: 0 0 0 1px #0008; }
+.jack-plate small { align-self: start; max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 600 10px/1.3 var(--ui); color: #9b968c; }
+.jack-plate[data-off=true] small { color: #f0a35a; }
+.signal-led { position: absolute; top: 9px; right: 9px; width: 6px; height: 6px; border-radius: 50%; background: #3b3e45;
+  box-shadow: inset 0 1px 1px #000a; transition: background-color .08s, box-shadow .08s; }
+.signal-led[data-level=on] { background: #5fd38a; box-shadow: 0 0 7px #5fd38acc; }
+.signal-led[data-level=hot] { background: #f2c75c; box-shadow: 0 0 7px #f2c75ccc; }
+.signal-led[data-level=clip] { background: #ff5a4a; box-shadow: 0 0 8px #ff5a4acc; }
+
+/* The settings window: a side list of pages, rows of title, note and control in cards. */
+dialog.settings { width: min(900px,calc(100% - 48px)); max-width: none; height: min(640px,calc(100vh - 48px)); padding: 0; overflow: hidden; }
+dialog.settings[open] { display: grid; grid-template-columns: 210px minmax(0,1fr); }
+.settings-nav { display: grid; align-content: start; gap: 2px; padding: 22px 12px; background: var(--ground); border-right: 1px solid var(--line); }
+.settings-nav h2 { margin: 0 12px 16px; font: 700 20px/1.2 var(--display); }
+.settings-nav button { justify-content: flex-start; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--ink-2); font-weight: 600; text-align: left; }
+.settings-nav button:hover { background: color-mix(in srgb,var(--raised) 70%,transparent); color: var(--ink); }
+.settings-nav button[aria-current=page] { background: var(--raised); color: var(--ink); }
+.settings-nav button[aria-current=page] .icon { color: var(--led); }
+.settings-page { min-height: 0; overflow: auto; display: grid; align-content: start; gap: 20px; padding: 22px 28px 28px; scrollbar-gutter: stable; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.settings-head h2 { margin: 0; font: 700 22px/1.2 var(--display); }
+.settings-close { width: 36px; min-width: 36px; padding: 0; background: transparent; border-color: transparent; }
+.settings-close:hover { border-color: var(--line-strong); }
+.set-group { display: grid; gap: 8px; }
+.set-group h3 { margin: 0 2px; font: 700 12px/1.2 var(--ui); letter-spacing: .04em; color: var(--ink-3); }
+.set-version { font: 700 16px/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.set-card { border: 1px solid var(--line); border-radius: 10px; background: var(--ground); overflow: hidden; }
+.set-row { display: flex; align-items: center; gap: 16px; min-height: 58px; padding: 10px 16px; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; }
+.set-text b { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; }
+.set-text b span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-text small { color: var(--ink-3); font-size: 12.5px; line-height: 1.4; }
+.set-control { flex: none; display: flex; align-items: center; gap: 8px; }
+.set-control select { width: 220px; }
+.set-row.danger .set-control button { border-color: color-mix(in srgb,var(--copper) 60%,var(--line-strong)); color: var(--danger-ink); }
+.set-slider .param { width: 240px; padding: 0; border: 0; }
+.set-slider .param > span { justify-content: flex-end; }
+.set-slider .param > span > span { display: none; }
+.device-state { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--ground); }
+.device-state > .led { width: 10px; height: 10px; }
+.device-state.on > .led { background: var(--ok); box-shadow: 0 0 9px color-mix(in srgb,var(--ok) 70%,transparent); }
+.device-state.off { border-color: color-mix(in srgb,var(--led) 55%,var(--line)); background: color-mix(in srgb,var(--led) 8%,var(--ground)); }
+.device-state.off > .led { background: var(--led); box-shadow: 0 0 9px color-mix(in srgb,var(--led) 70%,transparent); }
+.set-intro { margin: -8px 2px 0; color: var(--ink-2); font-size: 13px; }
+.key-note { margin: 0; padding: 10px 14px; border: 1px solid color-mix(in srgb,var(--led) 40%,var(--line)); border-radius: 8px;
+  background: color-mix(in srgb,var(--led) 10%,var(--ground)); font-size: 13px; }
+.key-note:empty { display: none; }
+.key-note kbd,.fixed-key kbd { height: 22px; min-width: 24px; padding: 0 6px; }
+.fixed-keys,.key-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.fixed-key { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.fixed-key .caps { display: inline-flex; align-items: center; gap: 4px; min-width: 96px; }
+.kbd-to { font-style: normal; color: var(--ink-3); }
+kbd.arrow { font-size: 16px; font-weight: 700; }
+.fixed-key,.key-grid .set-row,.key-grid .set-row + .set-row { border-top: 1px solid var(--line); }
+.fixed-key:nth-child(-n+2),.key-grid .set-row:nth-child(-n+2) { border-top: 0; }
+.fixed-key:nth-child(odd),.key-grid .set-row:nth-child(odd) { border-right: 1px solid var(--line); }
+.key-grid .set-row { min-height: 48px; padding: 6px 8px 6px 16px; gap: 6px; }
+.set-text b .chip { width: 10px; height: 10px; margin: 0; border-radius: 3px; flex: none; }
+.preset-tag { flex: none; min-width: 26px; font: 700 12px/1 var(--display); color: var(--ink-3); }
+.keycap { min-width: 96px; min-height: 32px; justify-content: center; gap: 3px; padding: 0 8px; background: var(--surface); }
+.keycap kbd { height: 22px; min-width: 24px; padding: 0 6px; }
+.keycap.waiting { border-color: var(--led); box-shadow: 0 0 0 1px var(--led); color: var(--ink); }
+.keycap.waiting span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%;
+  background: var(--led); vertical-align: 1px; box-shadow: 0 0 6px color-mix(in srgb,var(--led) 66%,transparent); }
+.key-clear { display: inline-grid; place-items: center; width: 28px; min-width: 28px; min-height: 28px; padding: 0; border-color: transparent;
+  background: transparent; color: var(--ink-3); }
+.key-clear .icon { width: 14px; height: 14px; }
+.set-foot { display: flex; justify-content: space-between; gap: 8px; }
+.switch-toggle { position: relative; width: 46px; min-width: 46px; height: 26px; min-height: 26px; padding: 0; border-radius: 999px;
+  background: var(--line); border-color: var(--line-strong); }
+.switch-toggle i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink-2);
+  transition: transform .16s ease-out, background-color .16s ease-out; }
+.switch-toggle[aria-checked=true] { background: color-mix(in srgb,var(--led) 28%,var(--raised)); border-color: var(--led); }
+.switch-toggle[aria-checked=true] i { transform: translateX(20px); background: var(--led); box-shadow: 0 0 8px color-mix(in srgb,var(--led) 66%,transparent); }
+.settings .segmented { min-width: 240px; }
+
+/* A file held over a block: the slot it would go into. A short message says what happened. */
+.block.file-target { outline: 2px dashed var(--type,var(--led)); outline-offset: 5px; }
+.block.file-target::after { content: "여기에 넣기"; position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 0; text-align: center;
+  background: #000a; color: #fbf7ee; font: 700 11px/1.2 var(--ui); }
+.toast { position: fixed; left: 50%; bottom: 72px; z-index: 30; transform: translateX(-50%); max-width: min(560px,calc(100% - 48px));
+  padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink);
+  font-size: 13px; box-shadow: 0 6px 18px #0004; }
+
+/* The usage guide: the screen dims around the part being explained; a card beside it. */
+.guide { position: fixed; inset: 0; z-index: 40; }
+.guide-spot { position: fixed; border-radius: 12px; box-shadow: 0 0 0 200vmax #0b0c0fb0, 0 0 0 2px var(--led), 0 0 24px color-mix(in srgb,var(--led) 50%,transparent);
+  pointer-events: none; transition: left .2s ease-out, top .2s ease-out, width .2s ease-out, height .2s ease-out; }
+.guide-card { position: fixed; display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 4px 16px; padding: 18px 20px 16px;
+  border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 12px 32px #0007; }
+.guide-art { width: 64px; height: 64px; fill: none; stroke: var(--led); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.guide-art [fill=currentColor] { fill: var(--led); }
+.guide-text small { color: var(--ink-3); font-size: 12px; }
+.guide-text h3 { margin: 2px 0 6px; font: 700 18px/1.25 var(--display); }
+.guide-text p { margin: 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
+.guide-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.guide-dots { display: flex; gap: 6px; margin-right: auto; }
+.guide-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+.guide-dots i.on { background: var(--led); box-shadow: 0 0 8px color-mix(in srgb,var(--led) 66%,transparent); }
+.guide-close { position: absolute; top: 10px; right: 10px; width: 32px; min-width: 32px; min-height: 32px; padding: 0; border-color: transparent; background: transparent; }
+@media (prefers-reduced-motion: reduce) { .guide-spot { transition: none; } }
+
+/* Until the engine's first state arrives the page shows only the wordmark, like the window did while the page loaded. */
+html:not(.ready) body > * { visibility: hidden; }
+html:not(.ready) body::after { content: "neoul"; position: fixed; inset: 0; display: grid; place-items: center;
+  font: 700 28px/1 var(--display); color: color-mix(in srgb,var(--ink) 40%,var(--ground)); }
+
+/* The settings sheet. */
+dialog.sheet-dialog { width: min(620px,calc(100% - 28px)); }
+.sheet { display: grid; gap: 16px; }
+.sheet-section { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.sheet-section:first-child { padding-top: 0; border-top: 0; }
+.sheet-section h3 { margin: 0; font: 700 13px/1.2 var(--ui); color: var(--ink); }
+.sheet-section h4 { margin: 6px 0 0; font: 700 13px/1.2 var(--ui); color: var(--ink-2); }
+.sheet-note { margin: -2px 0 2px; color: var(--ink-3); font-size: 12.5px; }
+.sheet-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.sheet-row .grow { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.sheet-row .grow b { font-weight: 600; font-size: 13.5px; }
+.sheet-row .grow small { color: var(--ink-3); font-size: 12px; overflow-wrap: anywhere; }
+.sheet-controls { flex: none; display: flex; align-items: center; gap: 6px; }
+.sheet-row select { width: 170px; }
+.sheet-row button .icon,.source-card button .icon { width: 15px; height: 15px; }
+.sheet-row.browse { justify-content: flex-start; min-height: 0; }
+.sheet-row.browse button { background: transparent; }
+/* Sound sources: one card each; the chosen one is lit in the pedal type's colour. */
+.source-list { display: grid; gap: 6px; }
+.source-card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--ground); }
+.source-card.on { border-color: var(--pedal); background: color-mix(in srgb,var(--pedal) 9%,var(--ground)); }
+.source-main { flex: 1 1 240px; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 12px;
+  border: 0; border-radius: 8px; background: transparent; text-align: left; }
+.source-main:hover:not(:disabled) { background: color-mix(in srgb,var(--raised) 60%,transparent); }
+.source-main:disabled { opacity: 1; cursor: default; }
+.source-main[aria-pressed=true],.source-main[aria-pressed=true]:hover { background: transparent; border: 0; color: var(--ink); }
+.source-main > span { display: grid; gap: 2px; min-width: 0; }
+.source-main b { font-weight: 700; font-size: 14px; }
+.source-main small { color: var(--ink-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-main .led { width: 10px; height: 10px; }
+.source-card.on .source-main small { color: var(--ink-2); }
+.source-actions { display: flex; gap: 6px; flex: none; }
+.source-actions button,.vst-slot button,.plugin-list button { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.vst-slots { flex: 1 1 100%; display: grid; gap: 4px; padding: 0 0 8px 36px; }
+.vst-slot { display: flex; align-items: center; gap: 8px; }
+.vst-slot > span { width: 18px; color: var(--ink-3); font-size: 12px; text-align: right; }
+.vst-slot > b { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vst-slots > button { justify-self: start; }
+.plugin-list { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; margin: 2px 0 6px; border: 1px dashed var(--line-strong);
+  border-radius: 8px; }
+.plugin-list .sheet-note { margin: 0; }
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--ground); }
+.segmented button { min-height: 32px; border: 0; background: transparent; color: var(--ink-2); font-weight: 600; }
+.segmented button[aria-pressed=true] { background: var(--sel-bg); color: var(--sel-ink); }
+.segmented button:disabled { opacity: .45; }
+button.quiet { background: transparent; }
+button.quiet[aria-pressed=true] { background: var(--raised); color: var(--ink); border-color: var(--line-strong); }
+.sheet-foot { display: flex; justify-content: flex-end; }
+.sheet-foot button { min-height: 30px; background: transparent; border-color: transparent; color: var(--ink-3); font-size: 13px; }
+
+/* Dragging a block: the others slide aside, the dragged one waits outlined where it will land. */
+.path.dragging .cell[data-position] { transition: transform .18s cubic-bezier(.2,.7,.2,1); }
+.cell.landing { z-index: 3; }
+.cell.landing .block { opacity: .6; outline: 2px dashed var(--type,#eadfbf); outline-offset: 4px; }
+.cell.landing .power { opacity: .3; }
+
+
+/* The top band stays one line down to the minimum window: the preset name and the live scene give way first. */
+body { grid-template-columns: minmax(0,1fr); }
+header.band { flex-wrap: nowrap; min-width: 0; }
+.preset-nav { flex: 0 1 auto; }
+.preset-nav > :not(.preset-name):not(.live-scene) { flex: none; }
+.preset-name { flex: 0 1 auto; min-width: 90px; max-width: 24vw; }
+.live-scene { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.live-scene > span { overflow: hidden; text-overflow: ellipsis; }
+.band-tools,.band-global { flex: none; }
+@media(max-width:1100px) { header.band { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.4"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M18 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 19V7.5A1.5 1.5 0 0 1 5.5 6H11"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6"/><path d="M18.2 6.3a8.4 8.4 0 0 1 0 11.4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="2.6"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01" stroke-width="2.2"/><path d="M7.5 14h9"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3.5V8M15 3.5V8"/><path d="M6.5 8h11v3a5.5 5.5 0 0 1-11 0z"/><path d="M12 16.5v4"/></symbol>
+  <symbol id="i-display" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M7.2 6.4a7.5 7.5 0 1 0 9.6 0"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+</svg>
+<header class="band">
+  <div id="preset-nav" class="preset-nav" aria-label="프리셋"></div>
+  <div id="band-tools" class="band-tools" aria-label="튜너와 메트로놈"></div>
+  <div class="band-global">
+    <small id="connection">엔진 연결 중</small>
+    <button type="button" id="record-indicator" data-action="record" class="alarm" hidden>DI 녹음 중지</button>
+    <button type="button" id="open-trainer" data-action="trainer" title="기타 연습실 마디 열기" hidden>마디</button>
+    <button type="button" data-action="settings" data-name="" title="오디오 · 프리셋 · 단축키 · 화면">설정</button>
+    <span id="mute-slot"></span>
+    <button type="button" class="alarm" data-action="panic" title="모든 소리를 바로 끊기 · Esc">패닉</button>
+  </div>
+</header>
+<main class="desk">
+  <section id="path" class="path" aria-label="신호 흐름"></section>
+  <section id="scenes" class="scenes" aria-label="장면 · 숫자 키 1~8"></section>
+  <section id="detail" class="editor" aria-label="고른 블록 조절"></section>
+</main>
+<dialog id="preset-pop" class="popover" aria-label="프리셋 목록"></dialog>
+<footer id="levels" class="levels" aria-label="입출력과 루퍼"></footer>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="guide" class="guide" hidden></div>
+<dialog id="settings" class="settings" aria-labelledby="settings-title">
+  <nav id="settings-nav" class="settings-nav" aria-label="설정 항목"></nav>
+  <section id="settings-page" class="settings-page"></section>
+</dialog>
+<dialog id="library" class="wide" aria-labelledby="library-title">
+  <div class="bar"><h2 id="library-title"></h2><button type="button" data-action="closeLibrary" aria-label="닫기"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <section id="songs" class="stage" hidden></section>
+  <section id="stage" class="stage" hidden></section>
+</dialog>
+<dialog id="actions" aria-labelledby="menu-title"><form method="dialog">
+  <div class="bar"><h2 id="menu-title"></h2><button value="cancel" aria-label="닫기"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div id="menu-body"></div>
+</form></dialog>
+<dialog id="edit" aria-labelledby="edit-title"><form method="dialog">
+  <h2 id="edit-title"></h2><input id="edit-name" type="text" aria-labelledby="edit-title" maxlength="128" required>
+  <div class="row"><button value="cancel" formnovalidate>취소</button><button value="confirm" class="primary">확인</button></div>
+</form></dialog>
+<dialog id="tuner" class="tuner" aria-labelledby="tuner-title"><div class="bar"><h2 id="tuner-title">튜너</h2><button type="button" data-action="tuner" data-on="false" aria-label="튜너 닫기"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <strong id="pitch-note">—</strong><span id="pitch-hz" class="muted"></span>
+  <div class="tuner-track"><i id="pitch-needle" hidden></i></div><small id="pitch-cents">−50 &nbsp; 0 &nbsp; +50</small>
+</dialog>
+<script>
+(() => {
+  'use strict';
+  const dom = id => document.getElementById(id);
+  const backend = window.__JUCE__?.backend;
+  const e = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const colours = ['#80dbea','#88aafa','#dd9af0','#efab79','#f1d478','#81d9af','#ed94a7','#a6a8fc'];
+  const previewSceneColours = ['#64baff','#ffab59','#be9aff','#78e596','#ff83bf','#46dfd2','#ff7978','#e6da70',
+    '#7d8df9','#efa982','#e6a6f6','#a9d96c','#ee6ea1','#8ddce9','#d38d7c','#e7bf8a'];
+  const blockColours = {gate:'#80dbea',compressor:'#88aafa',amp:'#efab79',delay:'#9aaaff',reverb:'#bba0ff',modulation:'#71d9b3'};
+  const letters = 'ABCDEFGHIJKLMNOP';
+  const bankSize = 8;
+  const models = {reverb:['Wide Cloud','Slow Bloom','Octave Shimmer'],delay:['앰비언트 점8분 · 느린 곡','앰비언트 점8분 · 빠른 곡','발라드 · 느린 곡','한국 찬양 · 빠른 곡']};
+  const param = (id,name,min,max,value,unit='',choices=[],centre=0) => ({id,name,min,max,value,initial:value,unit,choices,centre});
+  const choices = (id,name,options,value=0) => param(id,name,0,options.length-1,value,'',options);
+  const previewPresetNames = ['Clean', 'Edge of Breakup', 'Drive', 'Ambient Cloud', 'Lead', 'Dotted Eighth'];
+  const previewUnits = [
+    ['gate','GATE',[param('threshold','Threshold',-85,-20,-58,'dB'),param('release','Release',20,500,95,'ms')]],
+    ['compressor','COMP',[choices('mode','Mode',['FET','Parallel']),param('amount','Comp',0,100,50,'%'),param('blend','Blend',0,100,100,'%')]],
+    ['str','STR',[param('gain','Gain',0,100,34,'%'),param('tone','Tone',0,100,50,'%')]],
+    ['kst','KST',[param('gain','Gain',0,100,22,'%'),choices('boost','Boost',['Off','On'])]],
+    ['dbd','DBD',[param('drive','Drive',0,100,30,'%'),param('level','Level',0,100,55,'%')]],
+    ['cpd','CPD',[param('drive','Drive',0,100,35,'%'),param('tone','Tone',0,100,50,'%')]],
+    ['klt','KLT',[param('gain','Gain',0,100,32,'%'),choices('mode','Mode',['Overdrive','Fuzz'])]],
+    ['modulation','MOD',[choices('mode','Mode',['Chorus','Phaser','Vibrato']),param('rate','Rate',0.05,12,0.8,'Hz'),param('mix','Mix',0,100,32,'%')]],
+    ['delay','DLY',[choices('mode','Mode',['Stereo','Ping-Pong']),choices('sync','Sync',['Off (Time)','1/4','1/8 dotted','1/8']),param('time','Time',20,2000,420,'ms',[],400),param('feedback','Feedback',0,95,30,'%'),param('mix','Mix',0,100,28,'%')]],
+    ['reverb','REV',[choices('mode','Mode',['Classic','Cloud','Bloom','Shimmer'],1),param('decay','Decay',0,100,80,'%'),param('mix','Mix',0,100,42,'%'),param('predelay','Pre-delay',0,250,36,'ms'),param('width','Width',0,100,100,'%'),param('modulation','Modulation',0,100,33,'%'),param('bloom','Bloom',0,1200,420,'ms'),param('shimmer','Shimmer',0,100,45,'%'),param('diffusion','Diffusion',0,100,90,'%')]],
+    ['jry','JRY',[param('gain','Gain',0,100,35,'%'),param('treble','Treble',0,100,48,'%')]],
+    ['kot','KOT',[param('drive','Drive',0,100,30,'%'),param('presence','Presence',0,100,50,'%')]],
+    ['amp','Dual Amp',letters.slice(0,2).split('').flatMap((letter,i) => [
+      choices(letter.toLowerCase()+'On','Amp '+letter,['Off','On'],1-i),choices(letter.toLowerCase()+'Cab','Cab '+letter,['Off','On'],1),
+      param(letter.toLowerCase()+'Level','Level '+letter,-30,12,0,'dB'),param(letter.toLowerCase()+'Pan','Pan '+letter,-100,100,0,'%')
+    ])]
+  ].map(([kind,name,parameters],id) => ({id,kind,name,parameters,
+    primary:parameters.slice(0,kind==='reverb'?4:5).map(p=>p.id),switches:[],
+    on:[0,1,8,9,12].includes(id),
+    source:0,lane:'',models:models[kind]??[],plugins:[],trails:kind==='delay'||kind==='reverb',
+    amps:kind==='amp'?[{on:true},{on:false}]:null}));
+  const previewSongs = new Map([['Opening',previewPresetNames.slice(0,4)],['Encore',previewPresetNames.slice(4)]]);
+  const previewSetlists = new Map([['공연',['Opening','Encore']]]);
+  const previewOrder = [0,1,2,3,4,5,6,10,11,7,8,9,12];
+  const previewKeySystem = [['escape','패닉 · 모든 소리 끊기'],['F11','전체 화면'],['ctrl + S','프리셋 저장'],['cursor left','이전 프리셋'],
+    ['cursor right','다음 프리셋'],['[','이전 뱅크 · 곡'],[']','다음 뱅크 · 곡'],...[...'ABCDEFGH'].map((letter,i)=>[String(i+1),'장면 '+letter]),
+    ['M','뮤트'],['U','튜너'],['H','탭 템포'],['J','클릭(메트로놈) 켜기 · 끄기'],['L','루퍼 녹음 · 재생'],['K','루퍼 정지']]
+    .map(([key,label])=>({key,label}));
+  const previewKeyDefaults = {'toggleBlock:compressor':'Q','toggleBlock:kst':'W','toggleBlock:delay':'E','toggleBlock:reverb':'R',
+    'toggleBlock:modulation':'T','toggleBlock:str':'A','toggleBlock:dbd':'S','toggleBlock:cpd':'D','toggleBlock:klt':'F',
+    'toggleBlock:gate':'G','toggleBlock:jry':'Y','toggleBlock:kot':'I',toggleAmpA:'B',toggleAmpB:'N'};
+  let state = backend ? null : {
+    units:previewOrder.map(i=>previewUnits[i]),scenes:[...letters].map((letter,i)=>['Clean','Crunch','Ambient','Lead'][i]??'Scene '+letter),
+    sceneColours:previewSceneColours,scene:0,
+    presets:previewPresetNames,preset:'Clean',presetIndex:0,modified:false,switching:false,
+    slots:previewPresetNames.slice(0,bankSize).map(name=>({name,available:true})),slot:0,setlist:'',setlists:[...previewSetlists.keys()],
+    groups:['뱅크 1'],group:0,songMode:false,allSongs:false,songLibrary:[...previewSongs.keys()],songLimit:16,
+    stage:false,split:false,splitStart:-1,splitEnd:-1,splitParameters:[param('aLevel','A Level',-24,12,0,'dB'),param('bLevel','B Level',-24,12,0,'dB'),param('aPan','A Pan',-100,100,0,'%'),param('bPan','B Pan',-100,100,0,'%')],
+    bpm:100,metronome:false,beats:4,clickLevel:-12,loopLevel:0,tuner:false,muted:false,
+    inputGain:0,master:-12,level:0,channels:['입력 1','입력 2'],channel:0,recording:false,knownPlugins:[],
+    keySystem:previewKeySystem,keyCommands:{...previewKeyDefaults},keyPresets:{}
+  };
+  let page = null, selected = null, dragStart = null, waitingForEdit = null, inputHeld = false, editingLayout = false, menuUnit = null;
+  let vstPick = null;   // the plug-in slot whose list is open in the settings sheet
+  const html = (id, markup) => {
+    const node = dom(id);
+    if (node.lastMarkup !== markup) {
+      const focused = node.contains(document.activeElement) && document.activeElement.dataset.focus;
+      const oldControl = focused && document.activeElement;
+      if (oldControl?.matches?.('select, input[type=range], input[type=number]')) return;
+      node.innerHTML = markup;
+      node.lastMarkup = markup;
+      if (focused) [...node.querySelectorAll('[data-focus]')].find(el=>el.dataset.focus===focused)?.focus({preventScroll:true});
+    }
+  };
+  const attributes = (data = {}) => Object.entries(data).map(([k,v]) => ` data-${k}="${e(v)}"`).join('');
+  const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  function button(label,action,data={},options={}) {
+    return `<button type="button" data-action="${action}"${attributes(data)}${options.cls?' class="'+options.cls+'"':''}
+      ${options.sceneColour?' style="--scene:'+e(options.sceneColour)+'"':''}
+      ${options.title?' title="'+e(options.title)+'"':''}${options.label?' aria-label="'+e(options.label)+'"':''}
+      ${options.active===undefined?'':' aria-pressed="'+options.active+'"'}${options.disabled?' disabled':''}>${options.icon?icon(options.icon):''}${label?(options.icon||options.iconEnd?'<span>'+e(label)+'</span>':e(label)):''}${options.iconEnd?icon(options.iconEnd):''}</button>`;
+  }
+  const command = (text,key,active,title) => button(text,'command',{key,focus:key},{active,title,label:title});
+  //== Hardware controls (user, 2026-12-05: "메카닉한 감성"): footswitches with LEDs, toggle levers and rotary selectors
+  //   instead of text switches and drop-downs.
+  /** On/off as a cockpit toggle (user, 2026-12-05: concept 1 of the GPT image drafts, then without its cover and its
+      plate): a chrome bat lever on a hex nut, down for off and up for on, under a jewel lamp lit in the pedal type's
+      colour. Both lever positions are drawn images stacked in place, so switching never waits for a picture. A section
+      switch is the same, smaller, with its name printed under it. */
+  function stomp(action,data,on,label,size='',caption='') {
+    return `<button type="button" class="stomp${size?' '+size:''}${caption?' blank':''}" data-action="${action}"${attributes(data)} aria-pressed="${on}"
+      aria-label="${e(label)} ${on?'끄기':'켜기'}" title="${e(label)} · ${on?'켜져 있음':'꺼져 있음'}"><span class="toggle-plate" aria-hidden="true"><i
+      class="toggle-img off"></i><i class="toggle-img on"></i><i class="toggle-lamp"></i></span>${caption?`<b>${e(caption)}</b>`:''}</button>`;
+  }
+  const isOnOff = p => p.choices?.length===2 && /^(off|꺼짐)$/i.test(p.choices[0]) && /^(on|켜짐)$/i.test(p.choices[1]);
+  /** A choice as hardware: on/off is a small footswitch, two settings a toggle lever, more a rotary selector whose
+      legend lists them (a window shows the current one when there are many). */
+  function chooser(p,unit,action='param') {
+    const value=Math.round(p.value), n=p.choices.length;
+    const data={change:action,key:p.id,unit,focus:'choice:'+unit+':'+p.id};
+    const pick=i=>attributes({...data,value:i});
+    if(isOnOff(p))
+      return `<div class="param choice">${stomp('choose',{...data,value:value?0:1},value===1,p.name,'mini',p.name)}</div>`;
+    if(n===2)
+      return `<div class="param choice"><button type="button" class="lever" data-action="choose"${pick(1-value)} style="--lever:${value?0:180}deg"
+          aria-label="${e(p.name)}: ${e(p.choices[value])}" title="${e(p.name)} · 누르면 ${e(p.choices[1-value])}"><span class="lever-body" aria-hidden="true"></span>
+          <span class="lever-labels"><small>${e(p.name)}</small>${p.choices.map((c,i)=>`<span${i===value?' class="on"':''}>${e(c)}</span>`).join('')}</span></button></div>`;
+    const span=Math.min(270,60*(n-1)), angle=i=>-span/2+i*span/(n-1);
+    // Every position is listed beside the knob up to eight (in two columns past four); more than that, a display window.
+    const legend=n<=8
+      ? `<span class="selector-legend">${p.choices.map((c,i)=>`<button type="button" data-action="choose"${pick(i)} aria-pressed="${i===value}">${e(c)}</button>`).join('')}</span>`
+      : `<output class="selector-window">${e(p.choices[value])}</output>`;
+    return `<div class="param choice selector${n>4?' wide':''}"><span class="selector-dial">${p.choices.map((c,i)=>`<i class="selector-tick${i===value?' on':''}" style="--a:${angle(i)}deg"></i>`).join('')}
+        <button type="button" class="selector-knob" data-action="choose"${pick((value+1)%n)} data-current="${value}" data-count="${n}" style="--angle:${angle(value)}deg"
+          aria-label="${e(p.name)}: ${e(p.choices[value])}" title="${e(p.name)} · 누르면 다음 · 휠로 돌리기"></button></span>
+        <span class="selector-text"><small>${e(p.name)}</small>${legend}</span></div>`;
+  }
+  /** 결 and 나래 follow the tap tempo: a round metal TAP key and a display window with the tempo and what it sets. */
+  const tapControl = unit => ['gyeol','narae'].includes(unit.spatial)
+    ? `<div class="param choice tap-control"><button type="button" class="tap-key" data-action="command" data-key="tapTempo" data-focus="tap"
+        aria-label="탭 템포" title="박자에 맞춰 여러 번 누르세요 · 키 H"><span>TAP</span></button>
+        <span class="selector-text"><small>Tap</small><output class="spatial-clock selector-window"></output></span></div>` : '';
+  /** Opens a hosted plug-in's own window. */
+  const vstEditor = (name,data,index,short=false) => button(short?'VST 에디터':'VST 에디터 열기','editor',{...data,index},
+    {cls:'vst-open',iconEnd:'external',title:name+' 에디터 열기',disabled:!backend});
+  const native = (label,action,data={}) => button(label,action,data,{disabled:!backend,title:!backend?'데스크톱 엔진에서 열기':undefined});
+  const option = (value,label,current,disabled=false) => `<option value="${e(value)}" ${value===current?'selected':''}${disabled?' disabled':''}>${e(label)}</option>`;
+  function select(label,action,options,data={}) {
+    return `<select aria-label="${e(label)}" title="${e(label)}" data-change="${action}"${attributes({...data,focus:action+':'+(data.unit??'')+':'+(data.key??'')})}>${options}</select>`;
+  }
+  function rangePosition(p,n) {
+    if (!(p.centre!==0&&p.centre>p.min&&p.centre<p.max)) return n;
+    const fraction = (n-p.min)/(p.max-p.min);
+    return Math.pow(fraction,Math.log(0.5)/Math.log((p.centre-p.min)/(p.max-p.min)))*1000;
+  }
+  function rangeValue(input) {
+    const n=Number(input.value), min=Number(input.dataset.min), max=Number(input.dataset.max), centre=Number(input.dataset.centre);
+    return centre!==0&&centre>min&&centre<max ? min+(max-min)*Math.pow(n/1000,Math.log((centre-min)/(max-min))/Math.log(0.5)) : n;
+  }
+  const format = (value,unit) => `${Number(value).toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(value)<10?2:1})}${unit?' '+unit:''}`;
+  const rotation = (value,min,max) => -135+270*(value-min)/(max-min||1);
+  function knob(p,unit,action='param',rotary=false) {
+    if(p.id==='gyeolTime'||p.id==='naraeRate') {
+      const delay=p.id==='gyeolTime';
+      const params=state.units.find(u=>u.id===unit)?.parameters||[];
+      const sync=Math.round(params.find(q=>q.id===(delay?'gyeolSync':'naraeSync'))?.value||0);
+      if(sync) {
+        const timed=delay?60000/state.bpm*[0,1,0.75,0.5,1/3,0.25,2][sync]:state.bpm/60;
+        return `<label class="param"><span>${e(p.name)}</span><output>${e(format(timed,p.unit))}</output></label>`;
+      }
+    }
+    const key={key:p.id,unit,focus:action+':'+unit+':'+p.id};
+    const skew=p.centre!==0&&p.centre>p.min&&p.centre<p.max;
+    const position = rangePosition(p,p.value);
+    const min = skew?0:p.min, max = skew?1000:p.max;
+    let input = p.choices?.length
+      ? select(p.name,action,p.choices.map((text,i)=>option(i,text,Math.round(p.value))).join(''),key)
+      : `<input type="range" aria-label="${e(p.name)}" aria-valuetext="${e(format(p.value,p.unit))}" data-change="${action}"${attributes({...key,min:p.min,max:p.max,centre:p.centre,initial:p.initial,measure:p.unit})} min="${min}" max="${max}" step="${skew?1:(p.max-p.min)/1000||1}" value="${position}">`;
+    if (rotary&&!p.choices?.length) input=`<span class="dial" style="--angle:${rotation(position,min,max)}deg">${input}</span>`;
+    return `<label class="param"><span><span>${e(p.name)}</span>${p.choices?.length?'':'<b>'+e(format(p.value,p.unit))+'</b>'}</span>${input}</label>`;
+  }
+  function io(id,name,min,max,unit='dB') {
+    const initial={inputGain:0,level:0,master:0,clickLevel:-12,loopLevel:0};
+    return knob({...param(id,name,min,max,state[id],unit),initial:initial[id]},-1,'io');
+  }
+  const meter = (label,id) => `<div class="meter"><span>${label}</span><div class="track" role="meter" aria-label="${label}" aria-valuemin="-60" aria-valuemax="0"><span id="${id}"></span></div></div>`;
+  const setlists = () => {
+    const current=state.allSongs?'all':state.setlist?'list:'+state.setlist:'banks';
+    return select('뱅크 / 셋리스트','setlist',option('banks','뱅크',current)+option('all','모든 곡',current)
+      +state.setlists.map(name=>option('list:'+name,name,current)).join(''));
+  };
+  const groupName = (name,index) => state.songMode ? name : '뱅크 '+(index+1);
+  function groupControls() {
+    const type=state.songMode?'곡':'뱅크';
+    const choices=(state.group<0?option(-1,'곡 없음',-1,true):'')
+      +state.groups.map((name,i)=>option(i,groupName(name,i),state.group)).join('');
+    return `<div class="row" aria-label="${type} 탐색">
+      ${button('이전 '+type,'command',{key:'bankDown',focus:'bankDown'},{disabled:state.group<=0})}
+      ${select(type,'group',choices)}
+      ${button('다음 '+type,'command',{key:'bankUp',focus:'bankUp'},{disabled:state.group+1>=state.groups.length})}
+    </div>`;
+  }
+  const sceneName=i=>state.scenes[i]==='Scene '+letters[i]?state.scenes[i]:letters[i]+'  '+state.scenes[i];
+  const beatDots = () => `<div class="beats" aria-hidden="true">${Array.from({length:state.beats},()=>'<i class="beat"></i>').join('')}</div>`;
+  function previewAppearance(unit) {
+    const mode = unit.parameters.find(p=>p.id==='mode');
+    const index = mode?.value??0;
+    if(unit.kind==='compressor') return [index===0?'FET':'Parallel',colours[index]];
+    if(unit.kind==='reverb') return [models.reverb[index-1]??mode.choices[index],colours[index]];
+    if(unit.kind==='delay') {
+      const preset=unit.parameters.find(p=>p.id==='time').value;
+      const sync=unit.parameters.find(p=>p.id==='sync');
+      const match=index===0?[625,352,882,208].findIndex((time,i)=>time===preset&&[2,2,1,3][i]===sync.value):-1;
+      if(match>=0) return [models.delay[match],colours[match+2]];
+      return [[mode.choices[index],sync.value?sync.choices[sync.value]:''].filter(Boolean).join(' · '),colours[index]];
+    }
+    return mode?[mode.choices[index],colours[index]]:[unit.model??unit.name,''];
+  }
+  const unitAppearance = unit => backend ? [unit.appearance||'내장',unit.tint] : previewAppearance(unit);
+  const modelTint = tint => /^#[0-9a-f]{6}$/i.test(tint??'') ? tint : '';
+  const ampSource = amp => amp.nam ? 'NAM · '+amp.nam : amp.plugin ? 'VST3 · '+amp.plugin : '모델 없음';
+  // One screen, read like a Helix home: preset and live scene · signal path · scenes · selected block · levels.
+  const presetBadge = i => i>=0 ? (Math.floor(i/bankSize)+1)+letters[i%bankSize] : '—';
+  function presetNav() {
+    const scene=state.scene;
+    html('preset-nav',`${button('','command',{key:'previousPreset',focus:'previousPreset'},{icon:'prev',cls:'preset-step',label:'이전 프리셋',disabled:!state.presets.length})}
+      <button type="button" class="preset-badge" data-action="presetList" data-focus="presetBadge" title="프리셋 목록 열기" aria-haspopup="listbox"
+        aria-expanded="${dom('preset-pop').open}" aria-label="프리셋 목록 · ${e(presetBadge(state.presetIndex))}">${e(presetBadge(state.presetIndex))}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+      <h1 class="preset-name" title="${e(state.preset)}">${e(state.preset)}${state.modified?'<em aria-label="저장 안 됨"> *</em>':''}</h1>
+      ${button('','command',{key:'nextPreset',focus:'nextPreset'},{icon:'next',cls:'preset-step',label:'다음 프리셋',disabled:!state.presets.length})}
+      ${state.modified?button('저장','save',{focus:'save'},{cls:'primary',disabled:state.switching,title:'바뀐 소리를 이 프리셋에 저장'}):''}
+      <span class="live-scene" style="--scene:${e(state.sceneColours[scene])}" title="지금 장면"><i class="led"></i>
+        <span>${state.switching?'전환 중':e(letters[scene]+' · '+state.scenes[scene])}</span></span>`);
+  }
+  function presetList() {
+    const groups=[];
+    state.presets.forEach((preset,i)=>(groups[Math.floor(i/bankSize)]??=[]).push(`<button type="button" role="option"
+      data-action="preset" data-index="${i}" data-focus="preset:${i}" aria-selected="${i===state.presetIndex}"><b>${e(presetBadge(i))}</b><span>${e(preset)}</span></button>`));
+    html('preset-pop',`<div class="preset-list" role="listbox" aria-label="프리셋">${groups.map((rows,i)=>'<h3>뱅크 '+(i+1)+'</h3>'+rows.join('')).join('')
+      ||'<p class="muted">저장한 프리셋이 없습니다. 소리를 만든 뒤 저장하세요.</p>'}</div>
+      <div class="preset-foot">${button('다른 이름으로 저장','edit',{name:'saveAs'})}</div>`);
+  }
+  function togglePresetList(open) {
+    const pop=dom('preset-pop');
+    if(!open) { if(pop.open) pop.close(); render(); return; }
+    presetList();
+    const badge=document.querySelector('.preset-badge').getBoundingClientRect();
+    pop.style.left=Math.round(badge.left)+'px';
+    pop.style.top=Math.round(badge.bottom+6)+'px';
+    pop.show();
+    render();
+    pop.querySelector('[aria-selected=true]')?.focus({preventScroll:true});
+  }
+  function bandTools() {
+    html('band-tools',`${button('튜너','tuner',{on:!state.tuner,focus:'tuner'},{active:state.tuner})}
+      <span class="bpm"><input type="number" min="30" max="300" step="1" aria-label="템포 BPM" title="템포 BPM" data-change="io" data-key="bpm" data-focus="bpm" value="${Math.round(state.bpm)}"><small>BPM</small></span>
+      ${command('탭','tapTempo')}${command('클릭','toggleMetronome',state.metronome,state.metronome?'메트로놈 끄기':'메트로놈 켜기')}${beatDots()}`);
+    html('mute-slot',command(state.muted?'뮤트 해제':'뮤트','toggleMute',state.muted));
+  }
+  const noAudio = () => /Audio device:\s*NONE/i.test(state.device??'');
+  // Problems the engine reports in English, said as an action in Korean; routine log lines stay off the screen.
+  function notice() {
+    if(/ERROR|failed|Could not/i.test(state.status??'')) return `<span class="notice" title="${e(state.status)}">문제: ${e(state.status.replace(/^ERROR:\s*/,''))}</span>`;
+    return '';
+  }
+  function levelsView() {
+    const channel=state.channels[state.channel];
+    html('levels',`${notice()}
+      ${noAudio()?button('장치 없음 · 설정','settings',{name:'audio',focus:'audio'},{cls:'needs',title:'오디오 장치가 연결돼 있지 않습니다 · 설정 › 오디오'})
+        :button(channel||'입력 없음','settings',{name:'audio',focus:'inputMenu'},{title:'입력 장치와 게인은 설정 › 오디오에서',cls:channel?'':'needs'})}
+      ${io('master','마스터',-60,6)}${io('level','프리셋 레벨',-24,12)}
+      <div class="meters stacked">${meter('입력','meter-in')}${meter('L','meter-left')}${meter('R','meter-right')}</div>
+      <span class="divider" aria-hidden="true"></span>
+      <span class="levels-label">루퍼</span><small id="loop-status">비어 있음</small>
+      ${command('녹음·재생','looperRecordPlay')}${command('정지','looperStop')}${command('지우기','looperClear')}
+      ${io('loopLevel','루프',-30,6)}<span class="divider" aria-hidden="true"></span>${io('clickLevel','클릭',-40,0)}${cpuReadout()}`);
+  }
+  /** The share of the CPU the audio engine uses, and dropouts since the device opened, read from the device line. */
+  function cpuReadout() {
+    const device=state.device??'', cpu=device.match(/CPU\s+([\d.]+)\s*%/)?.[1], xruns=Number(device.match(/xruns\s+(\d+)/)?.[1]??0);
+    if(cpu===undefined) return '';
+    return `<span class="cpu${Number(cpu)>=70?' hot':''}" title="오디오 처리에 쓰는 CPU · 장치를 연 뒤 소리 끊김 ${xruns}번"><small>CPU</small><b>${Math.round(Number(cpu))}%</b>${xruns?`<small class="xruns">끊김 ${xruns}</small>`:''}</span>`;
+  }
+  const unitColour = unit => modelTint(unitAppearance(unit)[1]) || blockColours[unit.kind] || colours[unit.id%colours.length];
+  const inkOn = hex => {
+    const n=parseInt(String(hex).slice(1),16);
+    if(!/^#[0-9a-f]{6}$/i.test(hex??'')) return '#f6f2ea';
+    return (0.2126*(n>>16&255)+0.7152*(n>>8&255)+0.0722*(n&255))/255>0.58 ? '#1b1d21' : '#f6f2ea';
+  };
+  const appearanceLabel = unit => pluginLooks().reduce((text,look)=>text.split(look.plugin).join(look.label),
+    ({'Built-in':'내장'})[unitAppearance(unit)[0]] ?? unitAppearance(unit)[0]);
+  const ampWords = {Level:'레벨',Pan:'팬',Input:'입력',Cab:'캐비닛',Gain:'게인'};
+  const ampParam = p => ({...p,name:ampWords[p.name.replace(/^[AB] /,'')]??p.name.replace(/^[AB] /,''),
+    choices:(p.choices??[]).map(choice=>({On:'켜짐',Off:'꺼짐'})[choice]??choice)});
+  /** Each pedal's drawn skin: `-b` fits the chain block, `-p` the wide settings panel. A slot running something other
+      than its built-in pedal wears that source's skin (user, 2026-12-05): a plug-in given a look of its own in the
+      settings file (state.pluginLooks: its skin, short label and whether the skin is light) wears that, any other
+      plug-in one shared skin, every NAM capture another; the block names what is loaded under the pedal. */
+  const skinKeys = ['gate','compressor','str','kst','dbd','cpd','klt','modulation','delay','reverb','jry','kot'];
+  /** The public edition (state.edition 'public') has no classic screen and shows the usage guide at the first start. */
+  const publicEdition = () => state?.edition==='public';
+  const pluginLooks = () => state?.pluginLooks ?? [];
+  const pluginLook = name => pluginLooks().find(look=>look.plugin===name);
+  const pluginSkin = name => pluginLook(name)?.skin ?? 'vst';
+  const pluginLabel = name => pluginLook(name)?.label ?? name;
+  const firstPlugin = unit => (unit.plugins??[]).find(Boolean) ?? '';
+  const skinKey = unit => unit.amps ? 'amp' : unit.source===2 ? 'nam' : unit.source===1 ? pluginSkin(firstPlugin(unit))
+    : unit.spatial || skinKeys[unit.id] || '';
+  /** What a slot runs when it is not its built-in pedal, for the line under the block's name. */
+  const spatialNames = {sai:'사이',gyeol:'결',narae:'나래'};
+  const sourceLabel = unit => unit.amps ? '' : unit.source===2 ? (typeof unit.nam==='string' ? unit.nam : 'NAM')
+    : unit.source===1 ? (unit.plugins??[]).filter(Boolean).map(pluginLabel).join(' · ') : spatialNames[unit.spatial] ?? '';
+  const skinUrl = (key,size) => key ? `url('../skins/${key}-${size}.webp')` : 'none';
+  /** Light skins carry dark lettering while lit. */
+  const lightSkins = new Set(['compressor','kst','klt','reverb','sai','narae']);
+  const isLightSkin = key => lightSkins.has(key) || pluginLooks().some(look=>look.skin===key && look.light);
+  /** One on-colour per kind of pedal; on and off differ in brightness, not hue. */
+  const pedalType = unit => unit.amps ? 'amp' : unit.kind==='gate' ? 'gate' : unit.kind==='compressor' ? 'comp'
+    : ['modulation','delay','reverb'].includes(unit.kind) ? 'space' : 'drive';
+  const typeColour = {gate:'#5fd3c6',comp:'#6ea8ff',drive:'#ff9a3c',space:'#b48cff',amp:'#f2c75c'};
+  const typeName = {gate:'게이트',comp:'컴프',drive:'드라이브',space:'공간계',amp:'앰프'};
+  const toggleKey = unit => unit.amps ? 'toggleAmp' : 'toggleBlock:'+unit.kind;
+  const selectedUnit = () => state.units.find(unit=>unit.id===selected)
+    ?? state.units.find(unit=>unit.on&&!unit.amps) ?? state.units[0];
+  function powerButton(key,on,label,colour,focus) {
+    return `<button type="button" class="power" data-action="command" data-key="${key}" data-focus="${focus}" aria-pressed="${on}"
+      style="--type:${colour}" title="${e(label)} 켜기 · 끄기" aria-label="${e(label)} 켜기 · 끄기">${icon('power')}</button>`;
+  }
+  function blockCell(unit,pos) {
+    const current=selectedUnit()===unit, type=pedalType(unit), colour=typeColour[type], key=skinKey(unit);
+    const ink=isLightSkin(key)?'dark':'light';
+    if(unit.amps) {
+      const lanes=unit.amps.map((amp,i)=>{
+        const on=unit.on&&amp.on, source=amp.nam?'NAM':amp.plugin||'모델 없음';
+        return `<div class="lane-cell">
+          <button type="button" class="block amp-block${current?' selected':''}" draggable="true" data-action="selectUnit" data-unit="${unit.id}" data-lane="${i}"
+            data-on="${on}" data-ink="light" data-focus="unit:${unit.id}:${i}" style="--skin:${skinUrl('amp','b')};--type:${colour}"
+            aria-label="앰프 ${letters[i]} 조절" aria-current="${current?'true':'false'}"><span class="block-name">앰프 ${letters[i]}<small>${e(source)}</small></span></button>
+          ${powerButton('toggleAmp'+letters[i],on,'앰프 '+letters[i],colour,'power:amp'+i)}</div>`;
+      }).join('');
+      return `<div class="cell amp-split" data-position="${pos}">${lanes}</div>`;
+    }
+    return `<div class="cell" data-position="${pos}">
+      <button type="button" class="block${key?'':' plain'}${current?' selected':''}" draggable="true" data-action="selectUnit"
+        data-unit="${unit.id}" data-on="${unit.on}" data-ink="${ink}" data-focus="unit:${unit.id}"
+        style="--skin:${skinUrl(key,'b')};--type:${colour}" aria-label="${e(unit.name)} 조절 · ${typeName[type]}"
+        aria-current="${current?'true':'false'}"><span class="block-name">${e(unit.name)}${sourceLabel(unit)?'<small>'+e(sourceLabel(unit))+'</small>':''}</span>${unit.lane?'<i class="lane">'+e(unit.lane)+'</i>':''}</button>
+      ${powerButton(toggleKey(unit),unit.on,unit.name,colour,'power:'+unit.id)}
+    </div>`;
+  }
+  /** Input and output as jack plates (user, 2026-12-05: "입력, 출력 단 이미지가 빈약함"): a chrome jack on the line,
+      a signal LED that lights with the level (green, amber when hot, red at clipping) and the channel under it. */
+  function jackCell(kind) {
+    const label=kind==='in'?'입력':'출력';
+    const note=noAudio()?'장치 없음':kind==='in'?state.channels[state.channel]??'입력 없음':'L · R';
+    return `<div class="cell io-cell"><div class="jack-plate" data-io="${kind}"${noAudio()?' data-off="true"':''} title="${label} · ${e(note)}">
+      <i class="signal-led" id="led-${kind}" aria-hidden="true"></i><b>${label}</b><span class="jack" aria-hidden="true"></span>
+      <small>${e(note)}</small></div></div>`;
+  }
+  function pathView() {
+    const nodes=[jackCell('in'),...state.units.map((unit,pos)=>blockCell(unit,pos)),jackCell('out')];
+    const cols=Math.ceil(nodes.length/2);
+    html('path',`<div class="path-grid" style="--cols:${cols}">
+      <div class="path-row first">${nodes.slice(0,cols).join('')}</div>
+      <i class="turn-a" aria-hidden="true"></i><i class="turn-b" aria-hidden="true"></i>
+      <div class="path-row second" style="--count:${nodes.length-cols}">${nodes.slice(cols).join('')}</div></div>`);
+  }
+  function sceneRow() {
+    html('scenes',Array.from({length:Math.min(8,state.scenes.length)},(_,i)=>`<button type="button" class="scene" data-action="command"
+        data-key="selectScene:${letters[i]}" data-focus="scene:${i}" aria-pressed="${i===state.scene}" ${state.switching?'disabled':''}
+        style="--slot:${e(state.sceneColours[i])}" title="${e(letters[i]+' '+state.scenes[i])} · 키 ${i+1} · 두 번 누르면 이름 바꾸기"><i class="led"></i><b>${letters[i]}</b><span>${e(state.scenes[i])}</span><kbd class="pad-key" aria-hidden="true">${i+1}</kbd></button>`).join(''));
+  }
+  function editorView() {
+    const unit=selectedUnit();
+    if(!unit) { html('detail',''); return; }
+    const pos=state.units.indexOf(unit), data={unit:unit.id}, type=pedalType(unit), colour=typeColour[type];
+    // Large dials only when all of a pedal's controls fit one row; the amp columns stay compact so the screen never scrolls.
+    const control=p=>p.choices?.length?chooser(p,unit.id):knob(p,unit.id,'param',true);
+    const knobs=(list,compact=Boolean(unit.amps))=>`<div class="params${!compact&&list.length<=4?' few':''}">${list.map(control).join('')}</div>`;
+    const switchIds=new Set(unit.switches??[]);
+    const switches=[...switchIds].map(key=>unit.parameters.find(p=>p.id===key)).filter(Boolean);
+    const body = unit.amps
+      ? `<div class="amp-pair">${unit.amps.map((amp,i)=>{
+          const prefix=letters[i].toLowerCase();
+          const source=ampSource(amp)+(amp.cab&&amp.cabOn?' · IR '+amp.cab:'');
+          const list=unit.parameters.filter(p=>p.id.startsWith(prefix)&&!p.id.endsWith('On')).map(ampParam);
+          return `<section class="amp-col" style="--pedal:${colour}">
+            <div class="row">${button('앰프 '+letters[i],'command',{key:'toggleAmp'+letters[i],focus:'toggleAmp'+letters[i]},{cls:'switch',active:amp.on})}
+            <small title="${e(source)}">${e(source)}</small>${amp.plugin?vstEditor(amp.plugin,data,i,true):''}
+            ${list.filter(p=>p.choices?.length).map(p=>chooser(p,unit.id)).join('')}</div>
+            ${knobs(list.filter(p=>!p.choices?.length))}</section>`;
+        }).join('')}</div>${knobs(unit.parameters.filter(p=>!/^[ab][A-Z]/.test(p.id)))}`
+      : unit.spatial&&unit.source===0
+      ? `<div class="params spatial-dials">${unit.parameters.filter(p=>!p.choices?.length).map(control).join('')}</div>
+        <div class="params spatial-picks">${unit.parameters.filter(p=>p.choices?.length).map(control).join('')}${tapControl(unit)}</div>`
+      : knobs([...switches.filter(p=>!isOnOff(p)),...unit.parameters.filter(p=>!switchIds.has(p.id))]);
+    dom('detail').style.setProperty('--type',colour);
+    html('detail',`<div class="editor-skin" style="--skin:${skinUrl(skinKey(unit),'p')}" data-on="${unit.on}" aria-hidden="true"></div>
+      <div class="editor-head" style="--pedal:${colour}">
+        <div class="editor-title"><div class="editor-name"><h2><i class="chip" aria-hidden="true"></i>${e(unit.name)}</h2><small title="${e(typeName[type]+' · '+(unit.amps?'두 앰프 병렬':appearanceLabel(unit)))}">${typeName[type]} · ${e(unit.amps?'두 앰프 병렬':appearanceLabel(unit))}${unit.lane?' · 레인 '+e(unit.lane):''}</small></div>
+          ${button('','menu',{name:'pedal',...data,focus:'settings'},{icon:'gear',cls:'gear',label:unit.name+' 설정',title:'설정 · 페달 바꾸기 · 소리 방식 · 분기'})}</div>
+        <div class="head-switches">${stomp('command',{key:toggleKey(unit),focus:'switch:'+unit.id},unit.on,unit.name,'big')}
+          ${switches.filter(isOnOff).map(p=>stomp('stompSection',{...data,key:p.id,focus:'stomp:'+unit.id+':'+p.id},p.value>=0.5,p.name,'mini',p.name)).join('')}</div>
+      </div>
+      <div class="editor-body">${unit.source===1?`<div class="row vst-row">${unit.plugins.map((name,i)=>name?vstEditor(pluginLabel(name),data,i)+`<small>${e(pluginLabel(name))}</small>`:'').join('')}</div>`:''}
+        ${body}
+        ${state.split?`<div class="split-area"><div class="row"><h3>병렬 믹서</h3><div class="spacer"></div>${button('분기 해제','splitRemove')}</div>
+          <div class="params">${state.splitParameters.map(p=>knob(p,-1,'param',true)).join('')}</div></div>`:''}</div>`);
+    const clock=dom('detail').querySelector('.spatial-clock');
+    const value=key=>unit.parameters.find(p=>p.id===key)?.value??0;
+    if(clock && unit.spatial==='gyeol') {
+      const sync=Math.round(value('gyeolSync'));
+      const time=sync ? 60000/state.bpm*[0,1,0.75,0.5,1/3,0.25,2][sync] : value('gyeolTime');
+      const offset=time*value('gyeolWeave')/200;
+      const voice=Math.round(value('gyeolVoice'));
+      const timing=voice===0 ? `첫 피킹 ${Math.round(time)} ms · 첫 울림 ${Math.round(time+offset)} ms`
+        : voice===2 && value('gyeolRouting')<0.5 ? `${Math.round(time)} + ${Math.round(time-offset)} ms`
+        : voice===2 ? `L ${Math.round(time)} ms · R ${Math.round(time-offset)} ms` : `${Math.round(time)} ms`;
+      clock.textContent=`${Math.round(state.bpm)} BPM · ${timing}`;
+    } else if(clock && unit.spatial==='narae') {
+      const hz=value('naraeSync')>=0.5 ? state.bpm/60 : value('naraeRate');
+      clock.textContent=`${Math.round(state.bpm)} BPM · ${format(hz,'Hz')}`;
+    }
+  }
+  const modeLabels=['씬','스톰프','씬 + 스톰프'];
+  const previewLayouts=new Map();
+  const sceneActions=[...letters].map(letter=>'selectScene:'+letter);
+  const stompActions=['gate','compressor','str','kst','klt','modulation','delay','reverb',
+    'dbd','cpd','jry','kot'].map(kind=>'toggleBlock:'+kind).concat('toggleAmp','toggleAmpA','toggleAmpB');
+  const defaultPerformanceActions=mode=>[
+    sceneActions.slice(0,bankSize),stompActions,[...sceneActions.slice(0,4),...stompActions.slice(3,4),...stompActions.slice(5,8)]
+  ][mode];
+  function previewLayout() {
+    if(!previewLayouts.has(state.preset))
+      previewLayouts.set(state.preset,{mode:0,rows:modeLabels.map((_,i)=>{
+        const actions=defaultPerformanceActions(i);
+        return Array.from({length:8},(_,slot)=>actions[slot]??'');
+      })});
+    return previewLayouts.get(state.preset);
+  }
+  function performanceState() {
+    if(backend) return {mode:state.performanceMode,slots:state.performanceSlots,options:state.performanceChoices,limit:state.performanceLimit};
+    const {mode,rows}=previewLayout();
+    const describe=id=>{
+      const [action,key]=id.split(':');
+      if(action==='selectScene') {
+        const i=letters.indexOf(key);
+        return {id,name:sceneName(i),on:i===state.scene};
+      }
+      if(action==='toggleBlock') {
+        const unit=state.units.find(unit=>unit.kind===key);
+        return {id,name:unit.name,on:unit.on};
+      }
+      const amp=state.units.find(unit=>unit.amps);
+      if(action==='toggleAmp') return {id,name:'Dual Amp',on:amp.on};
+      if(action==='toggleAmpA'||action==='toggleAmpB') {
+        const i=action.endsWith('A')?0:1;
+        return {id,name:'Amp '+letters[i],on:amp.on&&amp.amps[i].on};
+      }
+      return {id:'',name:'',on:false};
+    };
+    const allowed=mode===0?sceneActions:mode===1?stompActions:[...sceneActions,...stompActions];
+    return {mode,slots:rows[mode].map(describe),options:['',...allowed].map(describe),limit:letters.length};
+  }
+  function performancePage() {
+    const {mode,slots,options,limit}=performanceState();
+    const pads=slots.map((slot,i)=>{
+      if(editingLayout)
+        return `<label class="performance-assignment"><span>슬롯 ${i+1}</span>${select('슬롯 '+(i+1),'performanceAssign',
+          options.map(action=>option(action.id,action.name||'비워 두기',slot.id)).join(''),{index:i,key:String(i)})}</label>`;
+      if(!slot.id) return '';
+      const [action,scene]=slot.id.split(':');
+      const isScene=action==='selectScene';
+      const tint=isScene?state.sceneColours[letters.indexOf(scene)]:colours[i%colours.length];
+      const pad = `<button type="button" class="slot${isScene?' scene-slot':''}" data-action="performanceSlot" data-index="${i}" data-focus="performanceSlot:${i}"
+          aria-pressed="${Boolean(slot.on)}" ${state.switching?'disabled':''} style="--slot:${e(tint)}">
+          <span>${String(i+1).padStart(2,'0')}${isScene?' · 씬':' · 스톰프'}</span>
+          <strong>${e(slot.name)}</strong></button>`;
+      if(!isScene) return pad;
+      const editLabel = slot.name+' 페달보드 편집';
+      return `<div class="slot-card">${pad}${button('편집','editPerformanceScene',{index:i,focus:'editPerformanceScene:'+i},
+        {cls:'slot-edit',label:editLabel,title:editLabel,disabled:state.switching})}</div>`;
+    }).join('');
+    html('stage',`<div class="bar"><div>${state.setlist?'<small>'+e(state.setlist)+'</small>':''}<h1>${e(state.preset)}</h1></div>
+      <div class="row">${groupControls()}<strong>${Math.round(state.bpm)} BPM</strong></div></div>
+      <div class="row performance-toolbar">
+        ${select('패드 구성','performanceMode',modeLabels.map((name,i)=>option(i,name,mode)).join(''))}
+        ${button(editingLayout?'배치 완료':'배치 편집','toggleLayout',{focus:'layout'},{active:editingLayout,disabled:state.switching})}
+        ${editingLayout?button('+ 슬롯 추가','performanceResize',{index:slots.length+1,focus:'moreSlots'},{disabled:slots.length>=limit||state.switching})
+          +button('− 마지막 슬롯','performanceResize',{index:slots.length-1,focus:'fewerSlots'},{disabled:slots.length<=1||state.switching}):''}
+        <div class="spacer"></div>${button('페달보드 편집','editCurrentPreset',{focus:'editCurrent'},{disabled:state.presetIndex<0||state.switching})}
+        ${button('이전 프리셋','command',{key:'previousPreset',focus:'previousPreset'},{icon:'prev'})}${button('다음 프리셋','command',{key:'nextPreset',focus:'nextPreset'},{iconEnd:'next'})}
+      </div><div class="stage-grid" aria-label="프리셋 슬롯">${pads}</div>`);
+  }
+  function banks() {
+    if (page==='stage') {
+      performancePage();
+      return;
+    }
+    const pads = `<div class="stage-grid">${Array.from({length:Math.max(bankSize,state.slots.length)},(_,i)=>{
+      const slot=state.slots[i];
+      const editLabel = slot?.name+' 페달보드 편집';
+      return `<div class="slot-card"><button type="button" class="slot" data-action="slot" data-index="${i}" data-focus="slot:${i}"
+        aria-pressed="${i===state.slot}" ${slot?.available?'':'disabled'}><span>${letters[i]}${i<bankSize?' · '+(i+1):''}</span><strong>${e(slot?.name||'빈 슬롯')}</strong></button>
+        ${slot?.available?button('편집','editPreset',{index:i,focus:'editPreset:'+i},
+          {cls:'slot-edit',label:editLabel,title:editLabel}):''}</div>`;
+    }).join('')}</div>`;
+    if (page==='songs') {
+      const listPicker = (label,action,items) => select(label,action,option(' ',label+'…',' ',true)
+        +items.map(item=>option(item.value,item.name,' ')).join(''));
+      const orderedRows = (items,open,move,remove) => items.map((item,i)=>`<div class="row">
+        ${button((i+1)+'   '+item.name,open,{index:i,focus:open+':entry:'+i},{active:item.active,disabled:item.available===false})}
+        <div class="spacer"></div>${button('',move,{index:i,to:i-1,focus:move+':up:'+i},{icon:'up',disabled:i===0,label:item.name+' 위로 이동'})}
+        ${button('',move,{index:i,to:i+1,focus:move+':down:'+i},{icon:'down',disabled:i+1===items.length,label:item.name+' 아래로 이동'})}
+        ${remove?button('',remove,{index:i},{icon:'close',label:item.name+' 목록에서 제거'}):''}</div>`).join('');
+      const songRows = state.setlist ? orderedRows(state.groups.map((name,i)=>({name,active:i===state.group})),
+        'group','moveSong','removeSong'):'';
+      const addSong = state.setlist&&state.songLibrary.length
+        ? listPicker('기존 곡 추가','addSong',state.songLibrary.map(name=>({name,value:name}))):'';
+      let editor='';
+      if (!state.songMode) {
+        editor=`<div class="setlist-rows"><h3>프리셋 순서</h3>${orderedRows(state.presets.map((name,i)=>({name,active:i===state.presetIndex})),
+          'preset','movePreset')}</div>`;
+      } else if (state.group>=0) {
+        const addPreset=state.slots.length<state.songLimit&&state.presets.length
+          ? listPicker('프리셋 추가','addSlot',state.presets.map((name,i)=>({name,value:i}))):'';
+        editor=`<div class="setlist-rows"><div class="bar"><h3>${e(state.groups[state.group])} · 프리셋</h3>${addPreset}</div>
+          ${orderedRows(state.slots.map((item,i)=>({...item,active:i===state.slot})),'slot','moveSlot','removeSlot')}</div>`;
+      }
+      html('songs',`<div class="bar"><div><h2>${e(state.preset)}</h2></div>
+        <div class="row">${setlists()}${!state.presets.length&&!state.songMode?button('새 프리셋 편집','editPreset'):''}
+        ${button('새 곡','edit',{name:'newSong'})}${button('새 셋리스트','edit',{name:'newSetlist'})}
+        ${state.setlist?button('셋리스트 삭제','menu',{name:'deleteSetlist'},{cls:'danger'}):''}</div></div>
+        ${groupControls()}${pads}
+        ${state.setlist?`<div class="setlist-rows"><div class="bar"><h3>곡 순서</h3>${addSong}</div>${songRows}</div>`:''}
+        ${editor}`);
+    }
+  }
+  function library() {
+    dom('songs').hidden=page!=='songs';
+    dom('stage').hidden=page!=='stage';
+    if(page) banks();
+  }
+  function render() {
+    if (!state || inputHeld || dragStart!==null) return;
+    if(!document.documentElement.classList.contains('ready')) {
+      let seen='1';
+      try { seen=localStorage.getItem('neoul-guide-seen'); } catch {}
+      if(publicEdition()&&!seen) setTimeout(()=>openGuide(),600);
+    }
+    document.documentElement.classList.add('ready');
+    presetNav();
+    bandTools();
+    pathView();
+    sceneRow();
+    editorView();
+    levelsView();
+    if (dom('library').open) library();
+    dom('open-trainer').hidden=!state.trainer;
+    dom('record-indicator').hidden=!state.recording;
+    if (dom('preset-pop').open) presetList();
+    if (dom('settings').open) settingsView();
+    if (dom('actions').open && menuUnit!==null) {
+      const unit=state.units.find(x=>x.id===menuUnit);
+      if(unit) pedalMenu(unit);
+    }
+    if (state.tuner && !dom('tuner').open) {
+      if(dom('actions').open) dom('actions').close();
+      dom('tuner').showModal();
+    }
+    if (!state.tuner && dom('tuner').open) dom('tuner').close();
+  }
+  function meters(data) {
+    for (const [id,key] of [['in','input'],['left','left'],['right','right']]) {
+      const el=dom('meter-'+id);
+      const db=Math.max(-60,Math.min(0,20*Math.log10(data[key]||0.001)));
+      if(el) {
+        el.style.width=(100+db/0.6)+'%';
+        el.parentElement.setAttribute('aria-valuenow',Math.round(db));
+      }
+    }
+    for (const [id,level] of [['led-in',data.input],['led-out',Math.max(data.left||0,data.right||0)]]) {
+      const el=dom(id), db=20*Math.log10(level||1e-6);
+      const lit=db>-1?'clip':db>-12?'hot':db>-48?'on':'';
+      if(el&&el.dataset.level!==lit) el.dataset.level=lit;
+    }
+    for (const dots of document.querySelectorAll('.beats'))
+      dots.querySelectorAll('.beat').forEach((el,i)=>el.classList.toggle('active',Boolean(state?.metronome&&i===data.beat)));
+    const loop=dom('loop-status'), progress=dom('loop-progress');
+    if(loop) loop.textContent=data.loopState+(data.loopLength?` · ${data.loopPosition.toFixed(1)} / ${data.loopLength.toFixed(1)} s`:'');
+    if(progress) progress.style.width=(data.loopLength?100*data.loopPosition/data.loopLength:0)+'%';
+    if(state?.recording) dom('record-indicator').textContent='DI 녹음 중지 · '+Math.floor(data.recordTime)+' s';
+    dom('pitch-note').textContent=data.note||'—';
+    dom('pitch-hz').textContent=data.frequency?data.frequency.toFixed(1)+' Hz':'';
+    dom('pitch-needle').hidden=!data.frequency;
+    dom('pitch-needle').style.left=(50+data.cents)+'%';
+    dom('pitch-cents').textContent=data.frequency?`${data.cents>0?'+':''}${Math.round(data.cents)} cent`:'−50     0     +50';
+  }
+  function openMenu(title,markup,kind='') {
+    const modal=dom('actions');
+    menuUnit=null;
+    modal.classList.toggle('sheet-dialog',kind==='sheet');
+    dom('menu-title').textContent=title;
+    dom('menu-body').innerHTML=markup;
+    if (!modal.open) modal.showModal();
+  }
+  /** The pedal's settings sheet. Sound comes first as three choice cards (built-in, NAM capture, VST3): each says
+      what is loaded and a press switches to it, or, when nothing is loaded yet, opens the file or the plug-in list. Only
+      the plug-ins actually loaded are listed. Every option carries one line saying what it does. */
+  function pedalMenu(unit) {
+    const pos=state.units.indexOf(unit), data={unit:unit.id,position:pos}, colour=typeColour[pedalType(unit)];
+    const act=(label,key,index,options={})=>button(label,'sourceFile',{...data,key,index},{disabled:!backend,...options});
+    const section=(title,note,body)=>body.trim()?`<section class="sheet-section"><h3>${title}</h3>${note?`<p class="sheet-note">${note}</p>`:''}${body}</section>`:'';
+    const row=(title,note,controls)=>`<div class="sheet-row"><span class="grow"><b>${title}</b>${note?`<small>${note}</small>`:''}</span><span class="sheet-controls">${controls}</span></div>`;
+    const pluginList=index=>vstPick?.unit===unit.id&&vstPick.index===index
+      ? `<div class="plugin-list" role="list" aria-label="설치된 VST3 플러그인">${(state.knownPlugins??[]).map(p=>
+          button(pluginLabel(p.name),'choosePlugin',{...data,index,key:p.id,keep:1},{disabled:!backend})).join('')
+          ||'<p class="sheet-note">아직 찾은 플러그인이 없습니다. 설정 › 앰프 · 플러그인 › 스캔으로 찾으세요.</p>'}
+          ${act('파일에서 열기…','loadVst',index)}</div>`:'';
+    const listButton=(label,index)=>button(label,'vstList',{...data,index,keep:1},{cls:'quiet',active:vstPick?.unit===unit.id&&vstPick.index===index});
+    const card=(key,source,title,detail,ready,emptyAction,actions='',more='')=>{
+      const on=!unit.amps&&unit.source===source;
+      const main=ready||!emptyAction
+        ? `<button type="button" class="source-main" data-action="source"${attributes({...data,key,keep:1})} aria-pressed="${on}"${ready?'':' disabled'}>`
+        : `<button type="button" class="source-main" ${emptyAction} aria-pressed="false">`;
+      return `<div class="source-card${on?' on':''}" style="--pedal:${colour}">${main}<i class="led" aria-hidden="true"></i>
+        <span><b>${title}</b><small>${detail}</small></span></button>${actions?`<span class="source-actions">${actions}</span>`:''}${more}</div>`;
+    };
+    let body;
+    if(unit.amps) {
+      body=section('소리','두 앰프 자리마다 플러그인, NAM 캡처, 캐비닛 IR을 따로 넣습니다.',unit.amps.map((amp,i)=>`<h4>앰프 ${letters[i]}</h4>`
+        +row('플러그인',amp.plugin?e(pluginLabel(amp.plugin)):'비어 있음',(amp.plugin?vstEditor(amp.plugin,data,i,true)+act('빼기','removeVst',i):'')
+          +listButton(amp.plugin?'바꾸기':'고르기',i))+pluginList(i)
+        +row('NAM 캡처',amp.nam?e(amp.nam):'비어 있음 · 진짜 앰프를 본뜬 .nam 파일',(amp.nam?act('빼기','removeNam',i):'')+act(amp.nam?'바꾸기…':'열기…','loadNam',i))
+        +row('캐비닛 IR',amp.cab?e(amp.cab):'비어 있음 · 스피커 울림 .wav 파일',(amp.cab?act('빼기','removeCab',i):'')+act(amp.cab?'바꾸기…':'열기…','loadCab',i))).join(''));
+    } else {
+      const plugins=(unit.plugins??[]).map((name,i)=>({name,i})).filter(p=>p.name);
+      const nextSlot=(unit.plugins??[]).findIndex(name=>!name);
+      const builtIn=card('builtin',0,'내장 페달',spatialNames[unit.spatial]?'neoul '+spatialNames[unit.spatial]
+        :unit.model?e(unit.model)+' · neoul 내장 소리':'neoul 내장 '+e(unit.name),true,'');
+      const nam=card('nam',2,'NAM 캡처',unit.nam?e(typeof unit.nam==='string'?unit.nam:'열림'):'비어 있음 · 누르면 .nam 파일을 엽니다',Boolean(unit.nam),
+        `data-action="sourceFile"${attributes({...data,key:'loadNam',index:0})}${backend?'':' disabled'}`,
+        unit.nam?act('바꾸기…','loadNam',0)+act('빼기','removeNam',0):'');
+      const vstSlots=plugins.length?`<div class="vst-slots">${plugins.map(p=>`<div class="vst-slot"><span>${p.i+1}</span><b>${e(pluginLabel(p.name))}</b>
+          ${vstEditor(p.name,data,p.i,true)}${act('빼기','removeVst',p.i)}</div>${pluginList(p.i)}`).join('')}
+          ${nextSlot>=0?listButton('+ 하나 더 넣기',nextSlot)+pluginList(nextSlot):''}</div>`:pluginList(0);
+      const vst=card('vst',1,'VST3 플러그인',plugins.length?plugins.map(p=>e(pluginLabel(p.name))).join(' → '):'비어 있음 · 누르면 설치된 플러그인 목록이 열립니다',
+        Boolean(plugins.length),`data-action="vstList"${attributes({...data,index:0,keep:1})}`,'',vstSlots);
+      body=section('소리','이 자리에서 무엇이 소리를 낼지 고르세요. 누르면 바로 바뀝니다.',`<div class="source-list">${builtIn}${nam}${vst}</div>`
+          +`<div class="sheet-row browse">${native('페달 · 캡처 · 플러그인 찾아보기…','pedalPicker',data)}</div>`)
+        +section('페달','',(unit.source===0?row('노브 값 처음으로','이 페달의 노브를 모두 기본값으로 돌립니다',button('되돌리기','reset',data)):'')
+          +(unit.source===0&&unit.models?.length?row('준비된 소리','이 페달에 맞춘 설정을 한 번에 불러옵니다',select('준비된 소리','model',
+              option(-1,'고르기…',-1,true)+unit.models.map((name,i)=>option(i,name,-1)).join(''),data)):'')
+          +row('끈 뒤에도 울림 남기기','끄는 순간 끊지 않고, 남은 잔향 · 반복음이 자연스럽게 사라집니다',switchControl('trails',Boolean(unit.trails),'끈 뒤에도 울림 남기기').replace('data-on=','data-unit="'+unit.id+'" data-position="'+pos+'" data-on='))
+          +(unit.source===1?row('이 페달을 그대로 본뜬 플러그인','켜면 지금 플러그인을 이 페달의 실제 캡처로, 끄면 대신 쓰는 소리로 적어 둡니다',switchControl('authentic',Boolean(unit.authentic),'이 페달을 그대로 본뜬 플러그인').replace('data-on=','data-unit="'+unit.id+'" data-position="'+pos+'" data-on=')):''));
+    }
+    const split=state.split
+      ? row('합칠 곳','두 갈래를 이 페달 뒤에서 다시 합칩니다',button('여기서 합치기','splitEnd',data))
+        +(unit.lane?row('갈래 바꾸기',`지금 ${unit.lane} 갈래에 있습니다`,button((unit.lane==='A'?'B':'A')+' 갈래로 옮기기','splitLane',{...data,on:unit.lane==='A'})):'')
+        +row('나누기 해제','다시 한 줄로 잇습니다',button('해제','splitRemove'))
+      : row('두 갈래로 나누기','이 페달부터 신호를 A · B 두 갈래로 나눠 따로 거친 뒤 합칩니다',button('여기서 나누기','splitStart',data));
+    openMenu(unit.name+' 설정',`<div class="sheet">${body}${section('병렬 연결','',split)}
+      <div class="sheet-foot">${native('예전 메뉴 열기','advanced',data)}</div></div>`,'sheet');
+    menuUnit=unit.id;
+  }
+  // 화면 밝기: auto follows Windows; light/dark are remembered on this PC. The practice room reads the same key.
+  const themeChoice=()=>{try{return localStorage.getItem('neoul-theme')||'auto'}catch{return 'auto'}};
+  function setTheme(name) {
+    try { if(name==='auto') localStorage.removeItem('neoul-theme'); else localStorage.setItem('neoul-theme',name); } catch {}
+    if(name==='light'||name==='dark') document.documentElement.dataset.theme=name;
+    else delete document.documentElement.dataset.theme;
+    reportTheme();
+  }
+  /** The engine paints the window in this ground while the page starts next time, so the start has no flash. */
+  function reportTheme() {
+    const theme=document.documentElement.dataset.theme;
+    const dark=theme?theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+    if(backend) backend.emitEvent('egEngineAction',{type:'theme',dark});
+  }
+  function showMenu(name,data) {
+    if (name==='pedal') {
+      const unit=state.units.find(x=>x.id===Number(data.unit));
+      if(unit) pedalMenu(unit);
+    }
+    if (name==='presets') {
+      const groups=[];
+      state.presets.forEach((preset,i)=>(groups[Math.floor(i/bankSize)]??=[]).push(
+        button('','preset',{index:i,focus:'preset:'+i},{active:i===state.presetIndex,label:presetBadge(i)+' '+preset})
+          .replace('></button>','><b>'+e(presetBadge(i))+'</b><span>'+e(preset)+'</span></button>')));
+      openMenu('프리셋',`<div class="preset-list">${groups.map((rows,i)=>'<h3>뱅크 '+(i+1)+'</h3>'+rows.join('')).join('')
+        ||'<p class="muted">저장한 프리셋이 없습니다. 소리를 만든 뒤 저장하세요.</p>'}
+        <div class="row">${button('다른 이름으로 저장','edit',{name:'saveAs'})}</div></div>`);
+    }
+    if (name==='deleteSetlist') openMenu('셋리스트 삭제',`<div class="row"><span class="grow">${e(state.setlist)}</span>
+      ${button('삭제','deleteSetlist',{name:state.setlist},{cls:'danger'})}</div>`);
+  }
+  //== Keys (user, 2026-12-05): fixed system keys, and the rest given to pedals, amps and presets in 설정 › 단축키.
+  //   A key is read by its place on the keyboard (event.code), so the Korean input mode does not change it.
+  const codeChars = {BracketLeft:'[',BracketRight:']',Minus:'-',Equal:'=',Semicolon:';',Quote:"'",Comma:',',Period:'.',
+    Slash:'/',Backslash:'\\',Backquote:'`'};
+  function keyEvent(event) {
+    const code=event.code||'';
+    const ch=/^Key[A-Z]$/.test(code)?code.slice(3):/^(Digit|Numpad)[0-9]$/.test(code)?code.at(-1)
+      :codeChars[code]??(event.key.length===1?event.key.toUpperCase():'');
+    return {index:ch?ch.charCodeAt(0):0,webKey:event.key,numpad:/^Numpad[0-9]$/.test(code),
+      mods:(event.shiftKey?1:0)|(event.ctrlKey?2:0)|(event.altKey?4:0)};
+  }
+  /** The key as the engine writes it (JUCE KeyPress::getTextDescription). */
+  const keyNames = {ArrowLeft:'cursor left',ArrowRight:'cursor right',ArrowUp:'cursor up',ArrowDown:'cursor down',Home:'home',
+    End:'end',PageUp:'page up',PageDown:'page down',Insert:'insert',Delete:'delete',Backspace:'backspace',Escape:'escape',
+    Tab:'tab',Enter:'return',' ':'spacebar'};
+  function keyText(k) {
+    const mods=(k.mods&2?'ctrl + ':'')+(k.mods&1?'shift + ':'')+(k.mods&4?'alt + ':'');
+    if(keyNames[k.webKey]) return mods+keyNames[k.webKey];
+    if(/^F([1-9]|1[0-2])$/.test(k.webKey)) return mods+k.webKey;
+    if(k.numpad&&k.index) return mods+'numpad '+String.fromCharCode(k.index);
+    return k.index?mods+String.fromCharCode(k.index).toUpperCase():'';
+  }
+  const capNames = {ctrl:'Ctrl',shift:'Shift',alt:'Alt','cursor left':'←','cursor right':'→','cursor up':'↑','cursor down':'↓',
+    escape:'Esc',spacebar:'Space',return:'Enter','page up':'PgUp','page down':'PgDn',home:'Home',end:'End',insert:'Ins',
+    delete:'Del',tab:'Tab',backspace:'Backspace'};
+  const keyCap = text => String(text||'').split(' + ').map(part=>`<kbd${/^cursor /.test(part)?' class="arrow"':''}>${e(capNames[part]??part.replace(/^numpad /,'Num '))}</kbd>`).join('');
+  const sameKeyText = (a,b) => String(a).toLowerCase()===String(b).toLowerCase();
+  const systemKey = text => (state.keySystem??[]).find(k=>sameKeyText(k.key,String(text).replace(/^numpad ([1-8])$/,'$1')));
+  function keyProblem(k,text) {
+    if(!text) return '이 키는 쓸 수 없습니다.';
+    const system=systemKey(text);
+    if(system) return `${keyCap(text)} 키는 고정 단축키(${e(system.label)})라 쓸 수 없습니다.`;
+    if(['tab','return','spacebar','backspace','delete'].includes(text.split(' + ').at(-1)))
+      return `${keyCap(text)} 키는 화면 조작에 쓰여 배정할 수 없습니다.`;
+    if(k.mods&6) return 'Ctrl · Alt 조합은 쓸 수 없습니다. 키 하나나 Shift+키를 쓰세요.';
+    return '';
+  }
+  const otherCommands = {toggleStageView:'공연 화면 (예전 화면)',looperClear:'루퍼 지우기',toggleAmp:'앰프 전체 켜기 · 끄기'};
+  const commandName = id => id==='toggleAmpA'||id==='toggleAmpB' ? '앰프 '+id.at(-1)
+    : state.units.find(unit=>'toggleBlock:'+unit.kind===id)?.name ?? otherCommands[id]
+    ?? (id.startsWith('selectPreset:') ? '뱅크 안 '+id.slice(13)+'번째 프리셋' : id);
+  function keyHolder(text) {
+    for(const [id,key] of Object.entries(state.keyCommands??{})) if(sameKeyText(key,text)) return commandName(id);
+    for(const [name,key] of Object.entries(state.keyPresets??{})) if(sameKeyText(key,text)) return '프리셋 '+name;
+    return '';
+  }
+  /** The browser preview has no engine: system keys, then the bound pedals and presets. */
+  function previewKey(k) {
+    const text=keyText(k), system=systemKey(text);
+    if(system) {
+      const scene=system.label.match(/^장면 (.)$/)?.[1];
+      const commands={'이전 프리셋':'previousPreset','다음 프리셋':'nextPreset','이전 뱅크 · 곡':'bankDown','다음 뱅크 · 곡':'bankUp',
+        '뮤트':'toggleMute','튜너':'toggleTuner','클릭(메트로놈) 켜기 · 끄기':'toggleMetronome'};
+      if(scene) send({type:'command',key:'selectScene:'+scene});
+      else if(commands[system.label]) send({type:'command',key:commands[system.label]});
+      return;
+    }
+    const id=Object.entries(state.keyCommands??{}).find(([,key])=>sameKeyText(key,text))?.[0];
+    const preset=Object.entries(state.keyPresets??{}).find(([,key])=>sameKeyText(key,text))?.[0];
+    if(id) send({type:'command',key:id});
+    else if(preset) send({type:'preset',index:state.presets.indexOf(preset)});
+  }
+
+  //== 설정 (user, 2026-12-05: "실제 상용 프로그램 설정창처럼"): pages in a side list, each a column of labelled rows
+  //   with the control at the right, grouped in cards.
+  let settingsPage='audio', capturing=null, keyNote='';
+  const settingsPages = [['audio','오디오','audio'],['presets','프리셋','list'],['keys','단축키','keyboard'],
+    ['plugins','앰프 · 플러그인','plug'],['display','화면','display']];
+  const setRow = (title,note,control,cls='') => `<div class="set-row${cls?' '+cls:''}"><div class="set-text"><b>${title}</b>${note?`<small>${note}</small>`:''}</div>
+    <div class="set-control">${control}</div></div>`;
+  const setGroup = (title,rows) => `<section class="set-group">${title?`<h3>${title}</h3>`:''}<div class="set-card">${rows}</div></section>`;
+  const switchControl = (action,on,label) => `<button type="button" class="switch-toggle" role="switch" aria-checked="${on}" aria-label="${e(label)}"
+    data-action="${action}" data-on="${!on}" data-keep="1"><i></i></button>`;
+  function openSettings(name) {
+    if(name) settingsPage=name;
+    capturing=null;
+    keyNote='';
+    if(dom('actions').open) dom('actions').close();
+    settingsView();
+    if(!dom('settings').open) {
+      dom('settings').showModal();
+      dom('settings-nav').querySelector('[aria-current=page]')?.focus({preventScroll:true});
+    }
+  }
+  function settingsView() {
+    html('settings-nav',`<h2 id="settings-title">설정</h2>${settingsPages.map(([id,label,glyph])=>`<button type="button" data-action="settingsPage"
+      data-name="${id}" data-focus="settings:${id}"${id===settingsPage?' aria-current="page"':''}>${icon(glyph)}<span>${label}</span></button>`).join('')}`);
+    const pages={audio:audioPage,presets:presetsPage,keys:keysPage,plugins:pluginsPage,display:displayPage};
+    html('settings-page',`<div class="settings-head"><h2>${settingsPages.find(page=>page[0]===settingsPage)[1]}</h2>
+      <button type="button" class="settings-close" data-action="closeSettings" aria-label="설정 닫기">${icon('close')}</button></div>${pages[settingsPage]()}`);
+  }
+  function audioPage() {
+    const [name='',format='',latency='']=(state.device??'').split('|').map(part=>part.trim());
+    const ms=latency.match(/([\d.]+)\s*ms/)?.[1];
+    const device=noAudio()
+      ? `<div class="device-state off" role="status"><i class="led" aria-hidden="true"></i><div class="set-text"><b>오디오 장치가 연결돼 있지 않습니다</b>
+          <small>지금은 기타 · 메트로놈 · 루퍼 모두 소리가 나지 않습니다. 오디오 인터페이스의 USB와 전원을 확인한 뒤 다시 연결을 누르세요.</small></div>
+          <div class="set-control">${native('다시 연결','reconnectAudio')}${native('장치 설정…','audio')}</div></div>`
+      : `<div class="device-state on" role="status"><i class="led" aria-hidden="true"></i><div class="set-text"><b>${e(name.replace(/^[^:]+:\s*/,'')||'브라우저 미리보기')}</b>
+          <small>${e([name.includes(':')?name.split(':')[0]:'',format.replace(/,\s*(\d+)\s*smp/,' · 버퍼 $1'),ms?'지연 '+ms+' ms':'',
+            (state.device??'').match(/CPU\s+([\d.]+)\s*%/)?'CPU '+Math.round(Number(RegExp.$1))+'%':''].filter(Boolean).join(' · ')||'오디오 장치 없이 화면만 보는 중')}</small></div>
+          <div class="set-control">${native('장치 설정…','audio')}</div></div>`;
+    const channels=state.channels.length?state.channels.map((channel,i)=>option(i,channel,state.channel)).join(''):option(-1,'입력 없음',-1,true);
+    return device
+      +setGroup('입력',setRow('입력 채널','기타를 꽂은 인터페이스 입력',select('입력 채널','channel',channels))
+        +setRow('입력 게인','엔진 안에서 더하는 게인',`<div class="set-slider">${io('inputGain','입력 게인',-24,24)}</div>`))
+      +setGroup('녹음',setRow('DI 녹음','기타 원음을 WAV 파일로 저장합니다',native(state.recording?'녹음 중지':'녹음 시작','record'))
+        +setRow('캡처 · 리앰프','NAM 캡처를 만들 리앰프 녹음',native('열기…','capture')));
+  }
+  function presetsPage() {
+    const current=state.preset||'없음';
+    return setGroup('지금 프리셋 · '+e(current),
+        setRow('다른 이름으로 저장','지금 소리를 새 프리셋으로 남깁니다',button('저장…','edit',{name:'saveAs'}))
+        +setRow('장면 이름 바꾸기',`지금 장면 ${letters[state.scene]} · ${e(state.scenes[state.scene])}`,button('바꾸기…','edit',{name:'renameScene',index:state.scene}))
+        +(state.presetRecovery&&!state.switching?setRow('저장 안 한 수정 복구','자동으로 남겨 둔 수정본으로 되돌립니다',native('복구…','recoverPreset')):''))
+      +setGroup('정리',setRow('곡 · 셋리스트','곡마다 쓰는 프리셋과 공연 순서',button('편집…','library',{name:'songs'}))
+        +setRow('장면 버튼 배치','공연 화면에 놓을 버튼',button('편집…','library',{name:'stage'})))
+      +setGroup('',setRow('프리셋 삭제',`${e(current)} 파일을 휴지통으로 옮깁니다`,native('삭제…','deletePreset'),'danger'));
+  }
+  function keysPage() {
+    const system=state.keySystem??[], scenes=system.filter(k=>/^장면 /.test(k.label)), fixed=[];
+    for(const k of system) {
+      if(!/^장면 /.test(k.label)) fixed.push([keyCap(k.key),e(k.label)]);
+      else if(k===scenes[0]) fixed.push([keyCap(k.key)+'<i class="kbd-to">~</i>'+keyCap(scenes.at(-1).key),
+        `장면 ${scenes[0].label.slice(3)} ~ ${scenes.at(-1).label.slice(3)}`]);
+    }
+    const keyControl=(target,current)=>{
+      const waiting=capturing&&capturing.id===target.id&&capturing.preset===target.preset;
+      const data=target.id?{id:target.id}:{preset:target.preset};
+      return `<button type="button" class="keycap${waiting?' waiting':''}" data-action="captureKey"${attributes({...data,label:target.label,focus:'key:'+(target.id??'preset:'+target.preset)})}
+          aria-label="${e(target.label)} 단축키${current?' · 지금 '+e(current):' · 없음'}" title="누른 뒤 원하는 키를 누르세요 · Esc 취소 · Backspace 지우기">${waiting?'<span>키를 누르세요…</span>':current?keyCap(current):'<span class="muted">없음</span>'}</button>`
+        +(current&&!waiting?`<button type="button" class="key-clear" data-action="clearKey"${attributes(target.id?{key:target.id}:{name:target.preset})}
+          aria-label="${e(target.label)} 단축키 지우기" title="지우기">${icon('close')}</button>`:'<span class="key-clear" aria-hidden="true"></span>');
+    };
+    const effects=state.units.flatMap(unit=>unit.amps
+      ? unit.amps.map((amp,i)=>({id:'toggleAmp'+letters[i],label:'앰프 '+letters[i],colour:typeColour.amp}))
+      : [{id:'toggleBlock:'+unit.kind,label:unit.name,colour:typeColour[pedalType(unit)]}]);
+    const effectRows=effects.map(t=>setRow(`<i class="chip" style="--pedal:${t.colour}" aria-hidden="true"></i><span>${e(t.label)}</span>`,'',
+      keyControl({id:t.id,label:t.label},state.keyCommands?.[t.id]))).join('');
+    // Keys the player gave elsewhere (the classic screens' 키보드 · MIDI window), shown so they can be seen and cleared.
+    const otherRows=Object.entries(state.keyCommands??{}).filter(([id])=>!effects.some(t=>t.id===id))
+      .map(([id,key])=>setRow(`<span>${e(commandName(id))}</span>`,'',keyControl({id,label:commandName(id)},key))).join('');
+    const presetRows=state.presets.map((name,i)=>setRow(`<span class="preset-tag">${e(presetBadge(i))}</span><span>${e(name)}</span>`,'',
+      keyControl({preset:name,label:name},state.keyPresets?.[name]))).join('');
+    return `<p class="set-intro">고정 단축키는 바꿀 수 없습니다. 나머지 키는 이펙터와 프리셋에 하나씩 줄 수 있습니다. 칸을 누르고 원하는 키를 누르세요.</p>
+      <p class="key-note" role="status" aria-live="polite">${keyNote}</p>
+      ${setGroup('고정 단축키',`<div class="fixed-keys">${fixed.map(([caps,label])=>`<div class="fixed-key"><span class="caps">${caps}</span><span>${label}</span></div>`).join('')}</div>`)}
+      ${setGroup('이펙터 켜기 · 끄기',`<div class="key-grid">${effectRows}</div>`)}
+      ${setGroup('프리셋 불러오기',presetRows?`<div class="key-grid">${presetRows}</div>`:setRow('저장한 프리셋이 없습니다','',''))}
+      ${otherRows?setGroup('그 밖의 키',`<div class="key-grid">${otherRows}</div>`):''}
+      <div class="set-foot">${native('MIDI 연결 설정…','keys')}${button('기본값으로 되돌리기','resetKeys')}</div>`;
+  }
+  function pluginsPage() {
+    return setGroup('VST3',setRow('플러그인 찾기','새로 설치한 VST3 플러그인을 목록에 넣습니다',native('스캔…','scan')))
+      +setGroup('앰프',setRow('앰프 상태 저장','두 앰프의 지금 설정을 기억해 둡니다',native('저장','storeAmp'))
+        +setRow('앰프 상태 불러오기','기억해 둔 앰프 설정으로 되돌립니다',native('불러오기','recallAmp'))
+        +setRow('프리셋 바꿀 때 앰프 새로 불러오기','켜 두면 프리셋을 바꿀 때마다 앰프 플러그인 상태를 다시 불러옵니다',
+          switchControl('reloadAmp',Boolean(state.reloadAmp),'프리셋 바꿀 때 앰프 새로 불러오기')));
+  }
+  function displayPage() {
+    const theme=themeChoice();
+    return setGroup('',setRow('화면 밝기','자동은 Windows 설정을 따릅니다',`<div class="segmented" role="group" aria-label="화면 밝기">${[['auto','자동'],['light','밝게'],['dark','어둡게']]
+        .map(([name,label])=>`<button type="button" data-action="theme" data-name="${name}" aria-pressed="${theme===name}">${label}</button>`).join('')}</div>`)
+      +setRow('사용법','화면의 각 부분을 차례로 짚어 가며 기본 사용법을 보여 줍니다',button('사용법 보기','guide'))
+      +(publicEdition()?'':setRow('예전 화면','페달보드 · 뱅크 화면(이전 버전)으로 바꿉니다',native('바꾸기','classic'))))
+      +setGroup('',setRow('버전',publicEdition()?'새로 받은 꾸러미의 번호가 더 크면 새 버전입니다':'개인용 · 공개판보다 내 플러그인 그림, 예전 화면, 마디가 더 있습니다',
+        `<b class="set-version">${e(state.version??'')}</b>`)
+      +setRow('오픈소스','GNU AGPL v3 · 아무 보증 없이 제공합니다. 누구나 소스 코드를 받아 고치고 같은 조건으로 나눌 수 있습니다',
+        native('소스 코드 보기','openSource')));
+  }
+  dom('settings').addEventListener('close',()=>{capturing=null;keyNote=''});
+  // Waiting for a key in 설정 › 단축키: the next key goes to the pedal or preset (Esc cancels, Backspace clears).
+  document.addEventListener('keydown',event=>{
+    if(!capturing||!dom('settings').open) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if(['Shift','Control','Alt','Meta','CapsLock','HangulMode','HanjaMode'].includes(event.key)) return;
+    const target=capturing;
+    if(event.key==='Escape') {capturing=null;keyNote='';settingsView();return}
+    if(event.key==='Backspace'||event.key==='Delete') {
+      capturing=null;
+      keyNote='';
+      send({type:'clearKey',key:target.id??'',name:target.preset??''});
+      settingsView();
+      return;
+    }
+    const k=keyEvent(event), text=keyText(k), problem=keyProblem(k,text);
+    if(problem) {keyNote=problem;settingsView();return}
+    const holder=keyHolder(text), self=target.id?commandName(target.id):'프리셋 '+target.preset;
+    capturing=null;
+    keyNote=holder&&holder!==self?`${keyCap(text)} 키를 ${e(holder)}에서 옮겨 왔습니다.`:'';
+    send({type:'bindKey',key:target.id??'',name:target.preset??'',...k});
+    settingsView();
+  },true);
+
+  function edit(name,data) {
+    const labels={saveAs:'프리셋 이름',newSetlist:'셋리스트 이름',newSong:'곡 이름',renameScene:'씬 이름'};
+    waitingForEdit={type:name,index:Number(data.index??state.scene)};
+    dom('edit-title').textContent=labels[name];
+    dom('edit-name').value=name==='saveAs'?state.preset:name==='renameScene'?state.scenes[waitingForEdit.index]:'';
+    dom('edit').returnValue='cancel';
+    dom('edit').showModal();
+    dom('edit-name').select();
+  }
+  dom('edit').addEventListener('close',()=>{
+    if(dom('edit').returnValue==='confirm'&&waitingForEdit) send({...waitingForEdit,name:dom('edit-name').value.trim()});
+    waitingForEdit=null;
+  });
+  dom('library').addEventListener('close',()=>{page=null;editingLayout=false;render()});
+  dom('tuner').addEventListener('cancel',event=>{
+    event.preventDefault();
+    send({type:'tuner',on:false});
+  });
+
+  function send(action) {
+    if (backend) backend.emitEvent('egEngineAction',action);
+    else if (state) { simulate(action); render(); }
+  }
+  function openPresetEditor() {
+    if(dom('library').open) dom('library').close();
+    render();
+  }
+  let lastTap=0, previewLoop=0, demoBeat=-1, lastBeat=0, lastLoop=0;
+  const demoLoopNames=['비어 있음','녹음 중','재생 중','오버더빙 중','정지'];
+  function simulate(a) {
+    const unit=state.units.find(x=>x.id===a.unit);
+    const mark=()=>{state.modified=true};
+    let bank=state.songMode?(state.previewBank??0):state.group;
+    const refreshSlots=()=>{
+      state.songMode=state.allSongs||Boolean(state.setlist);
+      state.songLibrary=[...previewSongs.keys()];
+      state.setlists=[...previewSetlists.keys()];
+      state.groups=state.allSongs?state.songLibrary:state.setlist?previewSetlists.get(state.setlist):
+        Array.from({length:Math.max(1,Math.ceil(state.presets.length/bankSize))},(_,i)=>'뱅크 '+(i+1));
+      if(!state.songMode) state.group=Math.min(bank,state.groups.length-1);
+      else state.group=state.groups.length?Math.max(0,Math.min(state.group,state.groups.length-1)):-1;
+      const entries=state.songMode?previewSongs.get(state.groups[state.group])??[]:state.presets.slice(state.group*bankSize,(state.group+1)*bankSize);
+      state.slots=entries.map(name=>({name,available:true}));
+      state.slot=entries.indexOf(state.preset);
+      state.previewBank=bank;
+    };
+    const load=i=>{
+      if(state.presets[i]===undefined) return;
+      if(state.presetIndex!==i) editingLayout=false;
+      state.presetIndex=i;
+      state.preset=state.presets[i];
+      if(!state.songMode) bank=Math.floor(i/bankSize);
+      state.scene=0;
+      state.modified=false;
+      refreshSlots();
+    };
+    const split=()=>state.units.forEach((item,i)=>{
+      item.lane=state.split&&i>=state.splitStart&&i<=state.splitEnd?item.lane||'A':'';
+    });
+    if(a.type==='command') {
+      const [key,target]=a.key.split(':');
+      if(key==='selectScene') state.scene=letters.indexOf(target);
+      if(key==='selectPreset') simulate({type:state.stage?'performanceSlot':'slot',index:Number(target)-1});
+      if(key==='bankDown'||key==='bankUp') simulate({type:'group',index:state.group+(key==='bankUp'?1:-1)});
+      if(key==='previousPreset'||key==='nextPreset') {
+        const delta=key==='nextPreset'?1:-1;
+        if(state.songMode) {
+          const count=state.slots.length;
+          const start=state.slot>=0?state.slot:delta>0?-1:0;
+          if(count) simulate({type:'slot',index:(start+delta+count)%count});
+        } else if(state.presets.length) {
+          if(state.slot<0) simulate({type:'slot',index:delta>0?0:state.slots.length-1});
+          else load((state.presetIndex+delta+state.presets.length)%state.presets.length);
+        }
+      }
+      if(key==='toggleMute') state.muted=!state.muted;
+      if(key==='toggleTuner') state.tuner=!state.tuner;
+      if(key==='toggleMetronome') state.metronome=!state.metronome;
+      if(key==='toggleStageView') {state.stage=!state.stage;page=state.stage?'stage':'songs'}
+      if(key==='toggleBlock'||key==='toggleAmp') {
+        const block=state.units.find(item=>item.kind===(key==='toggleAmp'?'amp':target));
+        if(block) {block.on=!block.on;mark()}
+      }
+      if(key==='toggleAmpA'||key==='toggleAmpB') {
+        const amp=state.units.find(item=>item.amps), i=key.endsWith('A')?0:1;
+        amp.amps[i].on=!amp.amps[i].on;
+        amp.parameters.find(p=>p.id===letters[i].toLowerCase()+'On').value=Number(amp.amps[i].on);
+        mark();
+      }
+      if(key==='tapTempo') {
+        const now=performance.now(), gap=now-lastTap;
+        if(lastTap&&gap>=200&&gap<=2000) state.bpm=Math.round(60000/gap);
+        lastTap=now;
+      }
+      if(key==='looperRecordPlay') { if(!previewLoop) lastLoop=performance.now(); previewLoop=[1,2,3,2,2][previewLoop] }
+      if(key==='looperStop'&&previewLoop) previewLoop=4;
+      if(key==='looperClear') previewLoop=0;
+    }
+    if(a.type==='slot'&&state.slots[a.index]) load(state.presets.indexOf(state.slots[a.index].name));
+    if(a.type==='enterPreset'&&state.slots[a.index]?.available) {
+      const i=state.presets.indexOf(state.slots[a.index].name);
+      if(i!==state.presetIndex) load(i);
+      state.stage=true;
+      page='stage';
+    }
+    if(a.type==='editCurrentPreset'&&state.presetIndex>=0) {
+      state.stage=false;
+      openPresetEditor();
+    }
+    if(a.type==='editPerformanceScene') {
+      const layout=previewLayout();
+      const action=layout.rows[layout.mode][a.index];
+      if(action?.startsWith('selectScene:')) {
+        simulate({type:'command',key:action});
+        state.stage=false;
+        openPresetEditor();
+      }
+    }
+    if(a.type.startsWith('performance')) {
+      const layout=previewLayout();
+      const row=layout.rows[layout.mode];
+      if(a.type==='performanceMode') {layout.mode=a.index;mark()}
+      if(a.type==='performanceAssign') {row[a.index]=a.key;mark()}
+      if(a.type==='performanceResize'&&a.index>=1&&a.index<=letters.length) {
+        while(row.length<a.index) row.push(defaultPerformanceActions(layout.mode)[row.length]??'');
+        row.length=a.index;
+        mark();
+      }
+      if(a.type==='performanceSlot'&&row[a.index]) simulate({type:'command',key:row[a.index]});
+    }
+    if(a.type==='editPreset'&&state.slots[a.index]?.available) {
+      const index=state.presets.indexOf(state.slots[a.index].name);
+      if(index!==state.presetIndex) load(index);
+      state.stage=false;
+      openPresetEditor();
+    }
+    if(a.type==='preset') load(a.index);
+    if(a.type==='group'&&a.index>=0&&a.index<state.groups.length) {
+      if(state.songMode) state.group=a.index;
+      else bank=a.index;
+      refreshSlots();
+    }
+    if(a.type==='setlist') {state.setlist=a.name??'';state.allSongs=a.key==='all';state.group=0;refreshSlots()}
+    if(a.type==='newSetlist'&&a.name&&!previewSetlists.has(a.name)) {
+      previewSetlists.set(a.name,[]); state.allSongs=false;state.setlist=a.name;state.group=0;refreshSlots();
+    }
+    if(a.type==='deleteSetlist'&&state.setlist===a.name) {previewSetlists.delete(a.name);state.setlist='';refreshSlots()}
+    if(a.type==='newSong'&&a.name&&!previewSongs.has(a.name)) {
+      previewSongs.set(a.name,[]);
+      if(state.setlist) {const list=previewSetlists.get(state.setlist);state.group=list.push(a.name)-1}
+      else {state.allSongs=true;state.group=previewSongs.size-1}
+      refreshSlots();
+    }
+    const songsInSetlist=previewSetlists.get(state.setlist);
+    const songSlots=state.songMode?previewSongs.get(state.groups[state.group]):null;
+    const move=array=>{array.splice(a.to,0,array.splice(a.index,1)[0]);refreshSlots()};
+    if(a.type==='addSong'&&songsInSetlist) {songsInSetlist.push(a.name);refreshSlots()}
+    if(a.type==='removeSong'&&songsInSetlist) {songsInSetlist.splice(a.index,1);if(a.index<state.group) --state.group;refreshSlots()}
+    if(a.type==='moveSong'&&songsInSetlist) {
+      if(a.index===state.group) state.group=a.to;
+      else if(a.index<state.group&&state.group<=a.to) --state.group;
+      else if(a.to<=state.group&&state.group<a.index) ++state.group;
+      move(songsInSetlist);
+    }
+    if(a.type==='addSlot'&&songSlots&&songSlots.length<state.songLimit) {songSlots.push(state.presets[a.index]);refreshSlots()}
+    if(a.type==='removeSlot'&&songSlots) {songSlots.splice(a.index,1);refreshSlots()}
+    if(a.type==='moveSlot'&&songSlots) move(songSlots);
+    if(a.type==='movePreset') {move(state.presets);state.presetIndex=state.presets.indexOf(state.preset)}
+    if(a.type==='renameScene'&&a.name){state.scenes[a.index]=a.name;mark()}
+    if(a.type==='save') state.modified=false;
+    if(a.type==='saveAs'&&a.name) {
+      let i=state.presets.indexOf(a.name);
+      if(i===-1) i=state.presets.push(a.name)-1;
+      load(i);refreshSlots();
+    }
+    if(a.type==='stage') state.stage=a.on;
+    if(a.type==='tuner') state.tuner=a.on;
+    if(a.type==='panic') state.muted=true;
+    if(a.type==='reloadAmp') state.reloadAmp=a.on;
+    if(a.type==='bindKey'||a.type==='clearKey') {
+      const text=a.type==='bindKey'?keyText(a):'';
+      if(text) {
+        for(const [id,key] of Object.entries(state.keyCommands)) if(sameKeyText(key,text)) delete state.keyCommands[id];
+        for(const [name,key] of Object.entries(state.keyPresets)) if(sameKeyText(key,text)) delete state.keyPresets[name];
+      }
+      const table=a.key?state.keyCommands:state.keyPresets;
+      if(text) table[a.key||a.name]=text;
+      else delete table[a.key||a.name];
+    }
+    if(a.type==='resetKeys') {state.keyCommands={...previewKeyDefaults};state.keyPresets={}}
+    if(a.type==='io') state[a.key]=a.key==='channel'?a.index:a.key==='bpm'?Math.min(300,Math.max(30,a.value)):a.value;
+    if(a.type==='param') {
+      const p=(unit?.parameters??state.splitParameters).find(item=>item.id===a.key);
+      if(p) {p.value=a.value;mark()}
+      if(unit?.amps&&/^[ab]On$/.test(a.key)) unit.amps[a.key[0]==='a'?0:1].on=Boolean(a.value);
+    }
+    if(a.type==='reorder'&&a.to>=0&&a.to<state.units.length) {
+      state.units.splice(a.to,0,state.units.splice(a.position,1)[0]);split();mark();
+    }
+    if(a.type==='trails'&&unit) {unit.trails=!unit.trails;mark()}
+    if(a.type==='authentic'&&unit) {unit.authentic=!unit.authentic;mark()}
+    if(a.type==='reset'&&unit) {for(const p of unit.parameters) p.value=p.initial;mark()}
+    if(a.type==='splitStart') {state.split=true;state.splitStart=a.position;state.splitEnd=state.units.length-1;split();mark()}
+    if(a.type==='splitEnd'&&a.position>=state.splitStart) {state.splitEnd=a.position;split();mark()}
+    if(a.type==='splitRemove') {state.split=false;split();mark()}
+    if(a.type==='splitLane'&&unit?.lane) {unit.lane=a.on?'B':'A';mark()}
+    if(a.type==='model'&&unit) {
+      const presets=unit.kind==='reverb'?[
+        {mode:1,decay:80,mix:42,predelay:36,shimmer:45,bloom:420},
+        {mode:2,decay:61,mix:45,predelay:14,shimmer:45,bloom:500},
+        {mode:3,decay:77,mix:44,predelay:25,shimmer:62,bloom:420}
+      ]:[{mode:0,time:625,feedback:24,mix:60,sync:2},{mode:0,time:352,feedback:16,mix:64,sync:2},{mode:0,time:882,feedback:29,mix:22,sync:1},{mode:0,time:208,feedback:22,mix:24,sync:3}];
+      const preset=presets[a.index];
+      if(preset) for(const p of unit.parameters) if(p.id in preset) p.value=preset[p.id];
+      if(unit.kind==='delay') unit.trails=true;
+      mark();
+    }
+  }
+
+  const parse = (data,type) => {
+    const action={...data,type};
+    for(const name of ['index','to','unit','position','value']) if(name in action) action[name]=Number(action[name]);
+    if('on' in action) action.on=action.on==='true';
+    return action;
+  };
+  document.addEventListener('click',event=>{
+    const el=event.target.closest('[data-action]');
+    if(!el||el.disabled) return;
+    const {action,name}=el.dataset;
+    if(action==='menu') {showMenu(name,el.dataset);return}
+    if(action==='guide') {openGuide();return}
+    if(action==='guideNext') {guideStep++;drawGuide();return}
+    if(action==='guidePrev') {guideStep=Math.max(0,guideStep-1);drawGuide();return}
+    if(action==='guideClose') {closeGuide();return}
+    if(!state) return;
+    if(action==='settings') {openSettings(name);return}
+    if(action==='settingsPage') {settingsPage=name;capturing=null;keyNote='';settingsView();dom('settings-page').scrollTop=0;return}
+    if(action==='closeSettings') {dom('settings').close();return}
+    if(action==='theme') {setTheme(name);settingsView();return}
+    if(action==='vstList') {
+      const index=Number(el.dataset.index), unit=state.units.find(x=>x.id===Number(el.dataset.unit));
+      vstPick=vstPick?.unit===unit?.id&&vstPick.index===index?null:{unit:unit?.id,index};
+      if(unit) pedalMenu(unit);
+      return;
+    }
+    if(action==='choosePlugin') vstPick=null;
+    if(action==='captureKey') {
+      capturing={...el.dataset.id?{id:el.dataset.id}:{preset:el.dataset.preset},label:el.dataset.label};
+      keyNote='';
+      settingsView();
+      return;
+    }
+    if(action==='clearKey') {keyNote='';send({type:'clearKey',key:el.dataset.key??'',name:el.dataset.name??''});return}
+    if(action==='resetKeys') {capturing=null;keyNote='단축키를 처음 상태로 되돌렸습니다.';send({type:'resetKeys'});return}
+    if((action==='classic'||action==='library')&&dom('settings').open) dom('settings').close();
+    if(action==='edit') {edit(name,el.dataset);return}
+    if(action==='presetList') {togglePresetList(!dom('preset-pop').open);return}
+    if(action==='selectUnit') {selected=Number(el.dataset.unit);render();return}
+    if(action==='toggleLayout') {editingLayout=!editingLayout;render();return}
+    if(action==='library') {
+      page=name;
+      editingLayout=name==='stage';
+      dom('library-title').textContent=name==='songs'?'곡 · 셋리스트 편집':'장면 버튼 배치';
+      if(dom('actions').open) dom('actions').close();
+      library();
+      dom('library').showModal();
+      return;
+    }
+    if(action==='closeLibrary') {dom('library').close();return}
+    if(action==='choose') {send(parse({key:el.dataset.key,unit:el.dataset.unit,value:el.dataset.value},el.dataset.change));return}
+    if(dom('actions').contains(el) && !('keep' in el.dataset)) dom('actions').close();
+    if(dom('preset-pop').contains(el)) togglePresetList(false);
+    const {keep,...data}=el.dataset;
+    send(parse(data,action));
+  });
+  document.addEventListener('change',event=>{
+    const el=event.target;
+    const {change,...data}=el.dataset;
+    if(!change||!state) return;
+    if(change==='param' && ['engineModel','gyeolSync','naraeSync'].includes(data.key)) el.blur();
+    if(change==='choosePlugin') {data.key=el.value;dom('actions').close()}
+    else if(change==='sceneJump') {
+      el.blur();
+      if(Number(el.value)>=0) send({type:'command',key:'selectScene:'+letters[Number(el.value)]});
+      return;
+    }
+    else if(change==='performanceAssign') {data.key=el.value;el.blur()}
+    else if(change==='performanceMode') {data.index=el.value;el.blur()}
+    else if(change==='setlist') {
+      data.key=el.value==='all'?'all':'';
+      data.name=el.value.startsWith('list:')?el.value.slice(5):'';
+      el.blur();
+    } else if(change==='addSong') {data.name=el.value;el.selectedIndex=0;el.blur()}
+    else if(change==='channel'||change==='model'||change==='slot'||change==='addSlot'||change==='group') {
+      data.index=el.value;
+      if(change==='channel') {data.key='channel'}
+      if(change==='addSlot') el.selectedIndex=0;
+      if(['group','slot','addSlot'].includes(change)) el.blur();
+      if(change==='model') dom('actions').close();
+    } else data.value=el.matches('[type=range]')?rangeValue(el):el.value;
+    send(parse(data,change==='channel'?'io':change));
+  });
+  let pendingRange=null, frame=0;
+  document.addEventListener('input',event=>{
+    const el=event.target;
+    if(!el.matches('input[type=range]')) return;
+    const value=rangeValue(el);
+    el.closest('label').querySelector('b').textContent=format(value,el.dataset.measure);
+    el.setAttribute('aria-valuetext',format(value,el.dataset.measure));
+    el.closest('.dial')?.style.setProperty('--angle',rotation(Number(el.value),Number(el.min),Number(el.max))+'deg');
+    pendingRange=parse({...el.dataset,value},el.dataset.change);
+    if(!frame) frame=requestAnimationFrame(()=>{
+      frame=0;
+      if(pendingRange) {send(pendingRange);pendingRange=null}
+    });
+  });
+  document.addEventListener('focusout',()=>requestAnimationFrame(render));
+  let turning=null;
+  document.addEventListener('pointerdown',event=>{
+    const el = event.target;
+    // A focusout or engine update between press and release must not replace the click target.
+    inputHeld=el.matches('input[type=range]')||Boolean(el.closest('button[data-action]'));
+    if (event.button!==0||!el.matches('.dial input[type=range]')) return;
+    event.preventDefault();
+    el.focus({preventScroll:true});
+    el.setPointerCapture(event.pointerId);
+    turning={el,id:event.pointerId,x:event.clientX,y:event.clientY,start:Number(el.value)};
+  });
+  document.addEventListener('pointermove',event=>{
+    if (turning?.id!==event.pointerId) return;
+    const {el,x,y,start} = turning;
+    const distance = (event.clientX-x) - (event.clientY-y);
+    el.value = start+distance*(Number(el.max)-Number(el.min))/140;
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  const release=()=>{inputHeld=false;requestAnimationFrame(render)};
+  const stopTurning=()=>{turning=null;release()};
+  document.addEventListener('pointerup',stopTurning);
+  document.addEventListener('pointercancel',stopTurning);
+  window.addEventListener('blur',stopTurning);
+  // The mouse wheel turns the knob under the pointer: one notch moves 2% of its travel, with Shift 0.5% for fine
+  // settings. A mouse notch counts as one step whatever the display scaling reports it as (100 to 150 pixels); a
+  // touchpad's small movements count as fractions, carried until they amount to a step of the slider.
+  let wheelHold=0;
+  let selectorTurn=0;
+  document.addEventListener('wheel',event=>{
+    const knob=event.target.closest('.selector')?.querySelector('.selector-knob');
+    if(knob) {
+      event.preventDefault();
+      selectorTurn-=(event.deltaY||event.deltaX)/(event.deltaMode===1?3:event.deltaMode===2?1:100*(window.devicePixelRatio||1));
+      const steps=Math.trunc(selectorTurn);
+      if(!steps) return;
+      selectorTurn-=steps;
+      const current=Number(knob.dataset.current), value=Math.max(0,Math.min(Number(knob.dataset.count)-1,current+steps));
+      if(value===current) return;
+      knob.dataset.current=value;
+      send(parse({key:knob.dataset.key,unit:knob.dataset.unit,value},knob.dataset.change));
+      return;
+    }
+    const el=event.target.closest('.param')?.querySelector('.dial input[type=range]');
+    if(!el||el.disabled) return;
+    event.preventDefault();
+    const raw=(event.deltaY||event.deltaX)/(event.deltaMode===1?3:event.deltaMode===2?1:100*(window.devicePixelRatio||1));
+    const notches=Math.abs(raw)>=0.5?Math.sign(raw)*Math.max(1,Math.round(Math.abs(raw))):raw;
+    const min=Number(el.min), max=Number(el.max);
+    el.wheelValue=Math.min(max,Math.max(min,(el.wheelValue??Number(el.value))-notches*(max-min)*(event.shiftKey?0.005:0.02)));
+    el.value=el.wheelValue;
+    inputHeld=true;
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    clearTimeout(wheelHold);
+    wheelHold=setTimeout(()=>{delete el.wheelValue;release()},350);
+  },{passive:false});
+  document.addEventListener('dblclick',event=>{
+    const el=event.target;
+    if(el.matches('input[type=range]')) {
+      const value=Number(el.dataset.initial);
+      el.value=rangePosition({min:Number(el.dataset.min),max:Number(el.dataset.max),centre:Number(el.dataset.centre)},value);
+      el.closest('label').querySelector('b').textContent=format(value,el.dataset.measure);
+      el.closest('.dial')?.style.setProperty('--angle',rotation(Number(el.value),Number(el.min),Number(el.max))+'deg');
+      send(parse({...el.dataset,value},el.dataset.change));
+    }
+    const scene=el.closest('[data-key^="selectScene:"]');
+    if(scene) edit('renameScene',{index:letters.indexOf(scene.dataset.key.at(-1))});
+  });
+  document.addEventListener('contextmenu',event=>{
+    const el=event.target.closest('[data-change=param], [data-key^="selectScene:"]');
+    if(!el) return;
+    event.preventDefault();
+    if(el.dataset.change==='param') {
+      if(backend) send(parse(el.dataset,'midi'));
+    } else edit('renameScene',{index:letters.indexOf(el.dataset.key.at(-1))});
+  });
+  //== 사용법 (user, 2026-12-05: "공공 배포용에는 기본적인 사용법을 그래픽으로"): the screen dims, the part being
+  //   explained stays lit, and a card beside it shows a small drawing and two or three sentences. 이전 · 다음 step
+  //   through; Esc or 닫기 ends it. Shown once at the first start of the public edition, and from 설정 › 화면. A stop
+  //   whose part is not on the screen (마디 in the public edition) is left out.
+  const guideArt = {
+    plug: '<rect x="6" y="14" width="30" height="20" rx="3"/><circle cx="14" cy="24" r="3"/><circle cx="26" cy="24" r="3"/><path d="M36 24h8c4 0 6 3 6 6v10"/><rect x="46" y="40" width="8" height="10" rx="2"/>',
+    chain: '<rect x="4" y="18" width="14" height="14" rx="3"/><rect x="25" y="18" width="14" height="14" rx="3"/><rect x="46" y="18" width="14" height="14" rx="3"/><path d="M18 25h7M39 25h7"/><circle cx="11" cy="42" r="3"/><circle cx="32" cy="42" r="3"/><circle cx="53" cy="42" r="3"/>',
+    drop: '<path d="M14 6h20l8 8v22H14z"/><path d="M34 6v8h8"/><path d="M28 40v14m-6-6 6 6 6-6"/><rect x="12" y="54" width="32" height="6" rx="2"/>',
+    scenes: '<rect x="4" y="14" width="12" height="9" rx="2"/><rect x="19" y="14" width="12" height="9" rx="2" fill="currentColor"/><rect x="34" y="14" width="12" height="9" rx="2"/><rect x="49" y="14" width="12" height="9" rx="2"/><rect x="4" y="27" width="12" height="9" rx="2"/><rect x="19" y="27" width="12" height="9" rx="2"/><rect x="34" y="27" width="12" height="9" rx="2"/><rect x="49" y="27" width="12" height="9" rx="2"/><path d="M14 48h36"/>',
+    knob: '<circle cx="32" cy="30" r="14"/><path d="M32 30l7-9"/><path d="M12 44a24 24 0 0 1 0-28m40 28a24 24 0 0 0 0-28"/><path d="M9 20l3-4 4 2m36 2-3-4-4 2"/>',
+    preset: '<path d="M14 22l-8 8 8 8M50 22l8 8-8 8"/><rect x="20" y="22" width="24" height="16" rx="3"/><path d="M26 30h12"/>',
+    keys: '<rect x="4" y="16" width="14" height="14" rx="3"/><rect x="22" y="16" width="14" height="14" rx="3"/><rect x="40" y="16" width="20" height="14" rx="3"/><rect x="10" y="36" width="44" height="12" rx="3"/>',
+    trainer: '<path d="M24 46V14l26-6v30"/><circle cx="18" cy="46" r="6"/><circle cx="44" cy="38" r="6"/>'
+  };
+  const guideSteps = [
+    {target:'#levels', art:'plug', title:'오디오 연결',
+     text:'오디오 인터페이스에 기타를 꽂고 컴퓨터에 연결하세요. 맨 왼쪽 단추(또는 설정 › 오디오)에서 장치와 입력 채널을 고릅니다. 장치가 없으면 주황색으로 알려 줍니다.'},
+    {target:'#path', art:'chain', title:'신호 흐름',
+     text:'기타 소리는 입력에서 출력까지 이 순서로 지나갑니다. 블록을 누르면 아래에 노브가 열리고, 블록 아래 전원 단추로 켜고 끕니다. 블록을 끌어서 놓으면 순서가 바뀝니다.'},
+    {target:'#path .amp-split', art:'drop', title:'앰프와 파일 넣기',
+     text:'앰프 A · B 칸에 NAM 앰프 캡처(.nam), VST3 앰프 플러그인(.vst3), 캐비닛 IR(.wav) 파일을 탐색기에서 끌어다 놓으세요. 다른 페달 칸에도 같은 방법으로 캡처나 플러그인을 넣을 수 있습니다.'},
+    {target:'#scenes', art:'scenes', title:'장면',
+     text:'한 프리셋 안에서 페달을 켜고 끈 조합을 8개까지 기억해 두고 한 번에 바꿉니다. 숫자 키 1 ~ 8로도 바꾸며, 지금 장면이 밝게 빛납니다. 두 번 누르면 이름을 바꿉니다.'},
+    {target:'#detail', art:'knob', title:'노브와 스위치',
+     text:'노브는 위아래로 끌거나 마우스 휠로 돌리고, 두 번 누르면 처음 값으로 돌아갑니다. 톱니바퀴에서 이 자리의 소리(내장 페달 · NAM · VST3)를 고릅니다.'},
+    {target:'#preset-nav', art:'preset', title:'프리셋',
+     text:'← → 키나 양옆 단추로 프리셋을 넘기고, 이름 왼쪽 표시를 누르면 목록이 열립니다. 소리를 바꾸면 저장 단추가 생기고 Ctrl + S로도 저장합니다.'},
+    {target:'[data-action=settings][data-name=""]', art:'keys', title:'설정과 단축키',
+     text:'오디오, 프리셋 정리, 단축키, 플러그인 찾기, 화면 밝기를 여기서 바꿉니다. 단축키에서 이펙터와 프리셋마다 키를 정할 수 있습니다. 패닉(Esc)은 모든 소리를 바로 끊습니다.'},
+    {target:'#open-trainer', art:'trainer', title:'연습실 마디',
+     text:'박자에 맞춰 치는 연습, 스케일과 코드 연습을 하는 연습실입니다. 무엇을 얼마나 할지는 직접 고르고, 지난 기록을 볼 수 있습니다.'}
+  ];
+  let guideStep = -1;
+  const guideTargets = () => guideSteps.filter(step=>{
+    const el=document.querySelector(step.target);
+    return el && !el.hidden && el.getBoundingClientRect().width>0;
+  });
+  function openGuide(step=0) {
+    for(const id of ['settings','actions','library']) if(dom(id).open) dom(id).close();
+    guideStep=step;
+    drawGuide();
+    dom('guide').querySelector('[data-action=guideNext]')?.focus({preventScroll:true});
+  }
+  function closeGuide() {
+    guideStep=-1;
+    dom('guide').hidden=true;
+    try { localStorage.setItem('neoul-guide-seen','1'); } catch {}
+  }
+  function drawGuide() {
+    const steps=guideTargets(), step=steps[guideStep];
+    if(!step) { closeGuide(); return; }
+    const r=document.querySelector(step.target).getBoundingClientRect(), pad=8, w=innerWidth, h=innerHeight;
+    const spot={x:Math.max(4,r.left-pad),y:Math.max(4,r.top-pad)};
+    spot.w=Math.min(w-4,r.right+pad)-spot.x; spot.h=Math.min(h-4,r.bottom+pad)-spot.y;
+    const cardW=Math.min(420,w-32), cardH=230;
+    const below=spot.y+spot.h+16+cardH<=h, above=spot.y-16-cardH>=0;
+    const top=below?spot.y+spot.h+16:above?spot.y-16-cardH:Math.max(16,(h-cardH)/2);
+    const left=Math.min(w-cardW-16,Math.max(16,spot.x+spot.w/2-cardW/2));
+    const last=guideStep===steps.length-1;
+    dom('guide').innerHTML=`<div class="guide-spot" style="left:${spot.x}px;top:${spot.y}px;width:${spot.w}px;height:${spot.h}px"></div>
+      <section class="guide-card" role="dialog" aria-modal="true" aria-labelledby="guide-title" style="left:${left}px;top:${top}px;width:${cardW}px">
+        <svg class="guide-art" viewBox="0 0 64 64" aria-hidden="true">${guideArt[step.art]}</svg>
+        <div class="guide-text"><small>${guideStep+1} / ${steps.length} · 사용법</small><h3 id="guide-title">${step.title}</h3><p>${step.text}</p></div>
+        <div class="guide-foot"><span class="guide-dots" aria-hidden="true">${steps.map((_,i)=>`<i${i===guideStep?' class="on"':''}></i>`).join('')}</span>
+          ${guideStep?button('이전','guidePrev'):''}${button(last?'시작하기':'다음','guideNext',{},{cls:'primary'})}</div>
+        <button type="button" class="guide-close" data-action="guideClose" aria-label="사용법 닫기">${icon('close')}</button>
+      </section>`;
+    dom('guide').hidden=false;
+  }
+  addEventListener('resize',()=>{if(guideStep>=0) drawGuide()});
+  document.addEventListener('keydown',event=>{
+    if(guideStep<0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if(event.key==='Escape') closeGuide();
+    else if(event.key==='ArrowRight'||event.key==='Enter') {guideStep++;drawGuide()}
+    else if(event.key==='ArrowLeft'&&guideStep>0) {guideStep--;drawGuide()}
+  },true);
+
+  //== Files dropped from the desktop onto a block (user, 2026-12-05): a .nam capture or a .vst3 plug-in replaces what
+  //   the slot plays, and on an amp a .wav or .aif sets its cabinet. A page sees no file paths, so a capture or an IR is
+  //   read here and handed over; a plug-in goes by its name among the scanned ones.
+  let fileTarget=null, toastTimer=0;
+  function toast(text) {
+    const el=dom('toast');
+    el.textContent=text;
+    el.hidden=false;
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>{el.hidden=true},3200);
+  }
+  const blockAt = (x,y) => document.elementFromPoint(x,y)?.closest('#path .block');
+  function markFileTarget(block) {
+    if(fileTarget===block) return;
+    fileTarget?.classList.remove('file-target');
+    fileTarget=block??null;
+    fileTarget?.classList.add('file-target');
+  }
+  const carriesFiles = event => [...(event.dataTransfer?.types??[])].includes('Files');
+  async function base64Of(file) {
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    let text='';
+    for(let i=0;i<bytes.length;i+=0x8000) text+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+    return btoa(text);
+  }
+  document.addEventListener('dragover',event=>{
+    if(!carriesFiles(event)) return;
+    event.preventDefault();
+    const block=dom('settings').open||dom('actions').open?null:blockAt(event.clientX,event.clientY);
+    event.dataTransfer.dropEffect=block?'copy':'none';
+    markFileTarget(block);
+  });
+  document.addEventListener('dragleave',event=>{if(carriesFiles(event)&&!event.relatedTarget) markFileTarget(null)});
+  document.addEventListener('drop',async event=>{
+    if(!carriesFiles(event)) return;
+    event.preventDefault();
+    const block=fileTarget??blockAt(event.clientX,event.clientY);
+    markFileTarget(null);
+    // Entries and files must be taken before the first await; the drop's data is gone after it.
+    const items=[...event.dataTransfer.items].filter(item=>item.kind==='file')
+      .map(item=>({entry:item.webkitGetAsEntry?.(),file:item.getAsFile()}));
+    if(!block||!state||!items.length) return;
+    const unitId=Number(block.dataset.unit), unit=state.units.find(x=>x.id===unitId);
+    const lane=block.dataset.lane!==undefined?Number(block.dataset.lane):-1;
+    const where=unit?.amps?'앰프 '+letters[lane]:unit?.name??'';
+    const {entry,file}=items[0];
+    const name=entry?.name??file?.name??'';
+    const ext=name.toLowerCase().split('.').pop();
+    if(items.length>1) toast('한 번에 한 파일씩 넣습니다. 첫 번째 파일만 넣었습니다.');
+    if(ext==='nam'&&file) {
+      toast(`${where}에 넣는 중: NAM 캡처 ${name}`);
+      send({type:'dropCapture',unit:unitId,lane,name,text:await file.text()});
+    } else if(ext==='vst3') {
+      toast(`${where}에 넣는 중: 플러그인 ${pluginLabel(name.replace(/\.vst3$/i,''))}`);
+      send({type:'dropPlugin',unit:unitId,lane,name});
+    } else if(['wav','aif','aiff'].includes(ext)&&file) {
+      if(lane<0) {toast('캐비닛 IR(.wav)은 앰프 A · B 칸에 넣을 수 있습니다.');return}
+      toast(`${where}에 넣는 중: 캐비닛 IR ${name}`);
+      send({type:'dropIr',unit:unitId,lane,name,data:await base64Of(file)});
+    } else toast('넣을 수 있는 파일: NAM 캡처(.nam), VST3 플러그인(.vst3), 앰프 칸에는 캐비닛 IR(.wav)');
+  });
+
+  // Dragging a block (user, 2026-12-05): the blocks it passes slide aside as it moves, and the dragged block waits,
+  // outlined, in the place it will land when let go. Nothing is re-drawn until the drop, so the drag is never cut.
+  let dragSlots=null, dragTarget=null;
+  const pathCells=()=>[...dom('path').querySelectorAll('.cell[data-position]')].sort((a,b)=>a.dataset.position-b.dataset.position);
+  function dragPreview(to) {
+    if(to===dragTarget) return;
+    dragTarget=to;
+    pathCells().forEach((cell,i)=>{
+      const j=i===dragStart?to:dragStart<to?(i>dragStart&&i<=to?i-1:i):(i>=to&&i<dragStart?i+1:i);
+      const a=dragSlots[i], b=dragSlots[j];
+      cell.style.transform=i===j?'':`translate(${b.left-a.left}px,${b.top-a.top}px)`;
+    });
+  }
+  function endDragPreview() {
+    pathCells().forEach(cell=>{cell.style.transform='';cell.classList.remove('landing')});
+    dom('path').classList.remove('dragging');
+    dragSlots=null;
+    dragTarget=null;
+  }
+  dom('path').addEventListener('dragstart',event=>{
+    const el=event.target.closest('[data-position]');
+    if(!el)return;
+    dragStart=Number(el.dataset.position);
+    event.dataTransfer.setData('text/plain',String(dragStart));
+    event.dataTransfer.effectAllowed='move';
+    dragSlots=pathCells().map(cell=>cell.getBoundingClientRect());
+    dragTarget=dragStart;
+    requestAnimationFrame(()=>{dom('path').classList.add('dragging');el.classList.add('landing')});
+  });
+  dom('path').addEventListener('dragover',event=>{
+    if(dragStart===null||!dragSlots)return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect='move';
+    let best=dragTarget, nearest=Infinity;
+    dragSlots.forEach((r,i)=>{
+      const dx=Math.max(r.left-event.clientX,0,event.clientX-r.right), dy=Math.max(r.top-event.clientY,0,event.clientY-r.bottom);
+      if(dx*dx+4*dy*dy<nearest) {nearest=dx*dx+4*dy*dy;best=i}
+    });
+    dragPreview(best);
+  });
+  dom('path').addEventListener('drop',event=>{
+    if(dragStart===null)return;
+    event.preventDefault();
+    const pos=dragStart, to=dragTarget;
+    dragStart=null;
+    endDragPreview();
+    if(to!==null&&to!==pos) send({type:'reorder',position:pos,to});
+    else render();
+  });
+  dom('path').addEventListener('dragend',()=>{
+    if(dragStart===null&&!dragSlots) return;
+    dragStart=null;
+    endDragPreview();
+    render();
+  });
+  document.addEventListener('pointerdown',event=>{
+    const pop=dom('preset-pop');
+    if(pop.open&&!pop.contains(event.target)&&!event.target.closest('.preset-badge')) togglePresetList(false);
+  },true);
+  document.addEventListener('keydown',event=>{
+    if(dom('preset-pop').open&&event.key==='Escape') {event.preventDefault();togglePresetList(false);document.querySelector('.preset-badge')?.focus();return}
+    if(!state||event.defaultPrevented) return;
+    const inModal=Boolean(document.querySelector('dialog[open]:not(#preset-pop)'));
+    if(inModal||event.target.matches('select, input, textarea')) return;
+    if(event.key==='Escape') {event.preventDefault();send({type:'panic'});return}
+    if(event.repeat||event.metaKey) return;
+    if(event.target.matches('button')&&(event.key===' '||event.key==='Enter')) return;
+    const k=keyEvent(event);
+    // F-keys and Ctrl+letter mean reload, find, print or save page to the browser underneath; here they are ours.
+    if(/^F\d+$/.test(event.key)||(event.ctrlKey&&/^[BD-UWY]$/.test(String.fromCharCode(k.index)))) event.preventDefault();
+    if(backend) send({type:'key',...k,view:'rack'});
+    else previewKey(k);
+  });
+  if(backend) {
+    backend.addEventListener('egEngineState',next=>{
+      state=next;
+      dom('connection').textContent='';
+      render();
+    });
+    backend.addEventListener('egEngineEditPreset',openPresetEditor);
+    backend.addEventListener('egEngineShowBanks',()=>{if(dom('library').open) dom('library').close()});
+    backend.addEventListener('egEngineMeters',meters);
+    backend.emitEvent('egEngineReady',{});
+    reportTheme();
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change',reportTheme);
+  } else {
+    dom('connection').textContent='브라우저 미리보기';
+    render();
+    setInterval(()=>{
+      const now=performance.now();
+      if(state.metronome&&now-lastBeat>=60000/state.bpm) {demoBeat=(demoBeat+1)%state.beats;lastBeat=now}
+      const time=previewLoop?Math.min(60,(now-lastLoop)/1000):0;
+      meters({input:0,left:0,right:0,loopState:demoLoopNames[previewLoop],loopLength:time,loopPosition:time,
+        beat:demoBeat,note:'',frequency:0,cents:0});
+    },80);
+  }
+})();
+</script>
+</body>
+</html>

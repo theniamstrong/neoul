@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Factory Default" version="4" level="0.0" scene="2" tempo="120.0" order="gate,compressor,str,kst,dbd,cpd,klt,jry,kot,modulation,delay,reverb,amp">
+  <Performance version="2" mode="0">
+    <Layout mode="0">
+      <Slot action="selectScene:A" />
+      <Slot action="selectScene:B" />
+      <Slot action="selectScene:C" />
+      <Slot action="selectScene:D" />
+      <Slot action="selectScene:E" />
+      <Slot action="selectScene:F" />
+      <Slot action="selectScene:G" />
+      <Slot action="selectScene:H" />
+    </Layout>
+    <Layout mode="1">
+      <Slot action="toggleBlock:gate" />
+      <Slot action="toggleBlock:compressor" />
+      <Slot action="toggleBlock:str" />
+      <Slot action="toggleBlock:kst" />
+      <Slot action="toggleBlock:klt" />
+      <Slot action="toggleBlock:modulation" />
+      <Slot action="toggleBlock:delay" />
+      <Slot action="toggleBlock:reverb" />
+    </Layout>
+    <Layout mode="2">
+      <Slot action="selectScene:A" />
+      <Slot action="selectScene:B" />
+      <Slot action="selectScene:C" />
+      <Slot action="selectScene:D" />
+      <Slot action="toggleBlock:kst" />
+      <Slot action="toggleBlock:modulation" />
+      <Slot action="toggleBlock:delay" />
+      <Slot action="toggleBlock:reverb" />
+    </Layout>
+  </Performance>
+  <Split on="0">
+    <Params aLevel="0.0" bLevel="0.0" aPan="0.0" bPan="0.0" />
+  </Split>
+  <Amp on="1">
+    <Params aOn="1.0" bOn="1.0" aLevel="-7.5" bLevel="-4.5" aPan="-100.0" bPan="100.0" aCab="1.0" bCab="1.0" aInput="0.0" bInput="0.0" />
+    </Amp>
+  <Block id="gate" on="1" trails="0" source="0" authentic="0" namTrim="0.0">
+    <Params threshold="-54.06093597412109" release="100.0" />
+  </Block>
+  <Block id="compressor" on="1" trails="0" source="0" authentic="0" namTrim="0.0">
+    <Params mode="0.0" amount="50.0" ratio="4.0" attack="0.800000011920929" release="250.0" level="4.0" blend="100.0" />
+  </Block>
+  <Block id="str" on="0" trails="0" source="0" authentic="0" namTrim="0.0">
+    <Params limit="40.0" drive="50.0" tone="60.0" boost="0.0" level="-13.0" />
+  </Block>
+  <Block id="kst" on="0" trails="0" source="0" authentic="0" namTrim="0.0">
+    <Params driveOn="1.0" boostOn="0.0" order="0.0" gain="35.0" tone="60.546875" output="-6.875919342041016" boost="8.0" />
+  </Block>
+  <Block id="dbd" on="0" trails="0" source="0" authentic="0" namTrim="0.0">
+    <Params driveOn="1.0" boostOn="0.0" order="0.0" gain="32.0" volume="-8.0" low="0.0" high="0.0" voice="2.0" boost="8.0" input="50.0" />
+  </Block>
+  <Block id="cpd" on="0" trails="0" source="0" authentic="0" namTrim="0.0">
+    <Params compand="50.0" boost="30.0" tone="50.0" level="-13.0" />
+  </Block>
+  <Block id="klt" on="0" trails="0" source="0" authentic="0" namTrim="0.0">
+    <Params mode="0.0" gain="68.125" bias="42.1875" tone="55.0" level="1.816161036491394" />
+  </Block>
+  <Block id="modulation" on="0" trails="0" source="0" authentic="0" namTrim="0.0">
+    <Params mode="0.0" rate="0.800000011920929" depth="50.0" mix="60.0" />
+    </Block>
+  <Block id="delay" on="1" trails="1" source="0" authentic="0" namTrim="0.0">
+    <Params time="400.0" feedback="35.0" mix="35.0" tone="55.0" modulation="15.0" mode="0.0" sync="0.0" lowcut="0.0" />
+    </Block>
+  <Block id="reverb" on="1" trails="1" source="0" authentic="0" namTrim="0.0">
+    <Params decay="60.0" damping="40.0" mix="30.0" predelay="20.0" lowcut="150.0" highcut="7000.0" width="100.0" mode="0.0" modulation="32.0" bloom="420.0" shimmer="45.0" diffusion="82.0" />
+    </Block>
+  <Block id="jry" on="0" trails="0" source="0" authentic="0" namTrim="0.0">
+    <Params volume="-6.0" gain="35.0" treble="50.0" bass="50.0" />
+  </Block>
+  <Block id="kot" on="0" trails="0" source="0" authentic="0" namTrim="0.0">
+    <Params redOn="1.0" yellowOn="0.0" chain="1.0" redVolume="-6.0" redDrive="40.0" redTone="50.0" redMode="1.0" yellowVolume="-6.0" yellowDrive="30.0" yellowTone="50.0" yellowMode="1.0" />
+  </Block>
+  <Scenes>
+    <Scene name="Clean" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="1" modulation="0" delay="1" reverb="1" jry="0" kot="0" />
+    <Scene name="Crunch" amp="1" gate="1" compressor="1" str="0" kst="1" dbd="0" cpd="0" klt="0" modulation="0" delay="1" reverb="0" jry="0" kot="0" />
+    <Scene name="Ambient" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="1" reverb="1" jry="0" kot="0" />
+    <Scene name="Lead" amp="1" gate="1" compressor="1" str="1" kst="1" dbd="0" cpd="0" klt="0" modulation="0" delay="1" reverb="1" jry="0" kot="0" />
+    <Scene name="Scene E" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene F" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene G" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene H" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene I" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene J" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene K" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene L" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene M" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene N" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene O" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+    <Scene name="Scene P" amp="1" gate="1" compressor="1" str="0" kst="0" dbd="0" cpd="0" klt="0" modulation="0" delay="0" reverb="0" jry="0" kot="0" />
+  </Scenes>
+</Preset>
