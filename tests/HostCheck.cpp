@@ -1741,6 +1741,45 @@ namespace
         for (const auto& d : drives)
             reportRow (csv, "default", d.name, { { d.id, d.base } });
 
+        //== With a preset beside the report (<report>.preset), each pedal at that preset's values too
+        if (const auto preset = parseXML (file.withFileExtension ("preset")))
+            for (const auto& d : drives)
+                for (const auto* block : preset->getChildWithTagNameIterator ("Block"))
+                    if (block->getStringAttribute ("id") == getBlockInfo (d.id).key)
+                        if (const auto* params = block->getChildByName ("Params"))
+                        {
+                            Settings settings;
+                            for (int i = 0; i < params->getNumAttributes(); ++i)
+                                settings.push_back ({ params->getAttributeName (i), (float) params->getAttributeValue (i).getDoubleValue() });
+                            reportRow (csv, "preset", d.name, { { d.id, settings } });
+                        }
+
+        //== ...and every scene of that preset: its compressor and drives in chain order, scene changes applied
+        if (const auto preset = parseXML (file.withFileExtension ("preset")))
+            if (const auto* scenes = preset->getChildByName ("Scenes"))
+                for (const auto* scene : scenes->getChildWithTagNameIterator ("Scene"))
+                {
+                    std::vector<PedalSetup> chain;
+                    for (const auto id : { BlockId::compressor, BlockId::str, BlockId::kst, BlockId::dbd, BlockId::cpd,
+                                           BlockId::klt, BlockId::jry, BlockId::kot })
+                    {
+                        const auto key = getBlockInfo (id).key;
+                        if (! scene->getBoolAttribute (key))
+                            continue;
+                        Settings settings;
+                        for (const auto* block : preset->getChildWithTagNameIterator ("Block"))
+                            if (block->getStringAttribute ("id") == key)
+                                if (const auto* params = block->getChildByName ("Params"))
+                                    for (int i = 0; i < params->getNumAttributes(); ++i)
+                                        settings.push_back ({ params->getAttributeName (i), (float) params->getAttributeValue (i).getDoubleValue() });
+                        for (const auto* o : scene->getChildWithTagNameIterator ("Override"))
+                            if (o->getStringAttribute ("block") == key)
+                                settings.push_back ({ o->getStringAttribute ("param"), (float) o->getDoubleAttribute ("value") });
+                        chain.push_back ({ id, settings });
+                    }
+                    reportRow (csv, "scene", scene->getStringAttribute ("name"), chain);
+                }
+
         reportRow (csv, "default", "Compressor", { { BlockId::compressor, {} } });
         reportRow (csv, "default", "KLT fuzz", { { BlockId::klt, { { "mode", 1.0f } } } });
         reportRow (csv, "circuits", "KST boost only", { { BlockId::kst, { { "driveOn", 0.0f }, { "boostOn", 1.0f } } } });
