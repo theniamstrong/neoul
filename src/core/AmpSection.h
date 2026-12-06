@@ -17,7 +17,8 @@ namespace eg
     - Cabinet IR: for amp-only captures (most NAM "DI" captures, amp-only plug-in captures). Its on/off is
       a footswitch (remembered per scene) and fades over 15 ms.
 
-    - The input is summed to mono for both amps (they are mono-input amp models).
+    - A single amp takes the mono sum. With two active amps, their pan separation sets
+      how much of the stereo input reaches each lane; hard left/right keeps both channels.
     - Only amps that are switched on *and* loaded are heard; an empty slot is silent, never dry.
     - With no amp active at all (both off, nothing loaded, or the whole section bypassed) the
       section passes the signal through, ramped so switching never clicks.
@@ -81,7 +82,7 @@ private:
     std::array<juce::AudioBuffer<float>, numAmps> ampBuffers;
     juce::AudioBuffer<float> dry;
     std::array<juce::SmoothedValue<float>, numAmps> ampGain, panLeft, panRight, inputTrim, cabMix;
-    juce::SmoothedValue<float> dryGain, sectionMix;
+    juce::SmoothedValue<float> dryGain, sectionMix, inputSpread;
 };
 
 } // namespace eg

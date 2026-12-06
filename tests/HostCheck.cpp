@@ -949,6 +949,55 @@ namespace
         return true;
     }
 
+    // Audition a saved live chain, including its scene, stereo routing and amp plug-ins.
+    bool renderPresetDI (const File& presetFile, const File& diFile, const File& target)
+    {
+        const auto xml = parseXML (presetFile);
+        AudioFormatManager formats;
+        formats.registerBasicFormats();
+        std::unique_ptr<AudioFormatReader> reader (formats.createReaderFor (diFile));
+        if (! xml || ! xml->hasTagName ("Preset") || ! reader || target.exists()
+            || reader->sampleRate != kSampleRate || reader->lengthInSamples > kSampleRate * 120)
+            return false;
+
+        const TemporaryFile directory;
+        const ScopeGuard cleanup { [&] { directory.getFile().deleteRecursively(); } };
+        Rig rig (directory.getFile());
+        rig.onStatus = [] (const String& message) { info (message); };
+        auto& engine = rig.getEngine();
+        engine.prepare (kSampleRate, kBlockSize);
+        engine.setOutputGainDb (0.0f);
+        const auto preset = ValueTree::fromXml (*xml);
+        rig.applyPreset (preset);
+        if (! pumpUntil ([&] {
+            if (rig.isSwitchingPreset()) return false;
+            for (int a = 0; a < AmpSection::numAmps; ++a)
+                if (rig.getAmpController (a).isBusy()) return false;
+            for (int b = 0; b < numBlocks; ++b)
+                for (int s = 0; s < ChainBlock::maxPlugins; ++s)
+                    if (rig.getBlockController (blockIdFromIndex (b), s).isBusy()) return false;
+            return true;
+        }, 60000)) return false;
+        for (const auto& plug : preset.getChildWithName ("Amp"))
+            if (plug.hasType ("Plugin") && ! engine.getAmp().hasAmpSource ((int) plug.getProperty ("index", 0)))
+                return false;
+
+        // Match a mono device input, with warm-up silence and time for the tail.
+        const int lead = roundToInt (kSampleRate);
+        const int count = (int) reader->lengthInSamples;
+        const int length = lead + count + roundToInt (kSampleRate * 5);
+        std::vector<float> input ((size_t) (length + kBlockSize - 1) / kBlockSize * kBlockSize, 0.0f);
+        float* mono[] = { input.data() + lead };
+        if (! reader->read (mono, 1, 0, count)) return false;
+        const auto output = render (engine, input);
+        if (! allFinite (output)) return false;
+        const float* stereo[] = { output.left.data() + lead, output.right.data() + lead };
+        std::unique_ptr<OutputStream> stream = target.createOutputStream();
+        auto options = AudioFormatWriterOptions().withSampleRate (kSampleRate).withNumChannels (2).withBitsPerSample (24);
+        auto writer = WavAudioFormat().createWriterFor (stream, options);
+        return writer && writer->writeFromFloatArrays (stereo, 2, length - lead);
+    }
+
     float paramValue (AudioEngine& e, BlockId id, const String& paramId)
     {
         auto& p = e.getBlock (id).getParameters();
@@ -3569,6 +3618,46 @@ namespace
         }
 
         //== NAM in Amp A of the engine
+        {
+            // A late reflection can be strong in the side channel after the pick
+            // stops. Exercise the amp inputs directly with a side-only signal.
+            AmpSection amp;
+            amp.prepare (kSampleRate, kBlockSize);
+            auto& params = amp.getParameters();
+            params.set (AmpSection::aPan, -100);
+            params.set (AmpSection::bPan, 100);
+            for (int lane = 0; lane < 2; ++lane)
+                check (amp.getNam (lane).load (lstmFile).isEmpty(), "stereo amp test loads its model");
+
+            const auto sideEnergy = [&] (bool play) {
+                AudioBuffer<float> buffer (2, kBlockSize);
+                double energy = 0;
+                for (int block = 0; block < 120; ++block)
+                {
+                    for (int i = 0; i < kBlockSize; ++i)
+                    {
+                        const float x = play ? 0.12f * (float) std::sin (MathConstants<double>::twoPi * 220
+                                                                         * (block * kBlockSize + i) / kSampleRate) : 0.0f;
+                        buffer.setSample (0, i, x);
+                        buffer.setSample (1, i, -x);
+                    }
+                    amp.process (buffer, kBlockSize);
+                    if (block >= 80)
+                        for (int i = 0; i < kBlockSize; ++i)
+                        {
+                            const auto side = buffer.getSample (0, i) - buffer.getSample (1, i);
+                            energy += side * side;
+                        }
+                }
+                return energy;
+            };
+            const auto silence = sideEnergy (false);
+            check (sideEnergy (true) > silence + 0.1, "hard-panned amp pair carries side-only reverb");
+            params.set (AmpSection::bOn, 0);
+            const auto oneAmp = sideEnergy (true);
+            check (std::abs (oneAmp - sideEnergy (false)) < 0.001, "a single amp still receives the mono sum");
+        }
+
         auto namEngine = [&] (AudioEngine& e)
         {
             e.setOutputGainDb (0.0f);
@@ -5280,6 +5369,9 @@ int main (int argc, char* argv[])
 
     if (const int index = args.indexOf ("--render-spatial-di"); index >= 0 && index + 3 < args.size())
         return renderSpatialDI (File (args[index + 1]), File (args[index + 2]), File (args[index + 3])) ? 0 : 1;
+
+    if (const int index = args.indexOf ("--render-preset-di"); index >= 0 && index + 3 < args.size())
+        return renderPresetDI (File (args[index + 1]), File (args[index + 2]), File (args[index + 3])) ? 0 : 1;
 
     if (const int index = args.indexOf ("--check-spatial-voices"); index >= 0)
     {

@@ -64,7 +64,9 @@ void AmpSection::prepare (double sampleRate, int maximumBlockSize)
         cabMix[(size_t) i].setCurrentAndTargetValue (isCabOn (i) && cabinets[(size_t) i].isLoaded() ? 1.0f : 0.0f);
     }
 
-    dry.setSize (2, maximumBlockSize, false, true, true);
+    dry.setSize (3, maximumBlockSize, false, true, true);
+    inputSpread.reset (sampleRate, 0.015);
+    inputSpread.setCurrentAndTargetValue (0.0f);
     dryGain.reset (sampleRate, 0.015);
     sectionMix.reset (sampleRate, 0.015);
     sectionMix.setCurrentAndTargetValue (enabled.load() ? 1.0f : 0.0f);
@@ -105,12 +107,18 @@ void AmpSection::process (AudioBuffer<float>& buffer, int numSamples) noexcept
     // A bad sample must not reach the amp models or the cabinets' convolution state.
     dspx::clearIfNotFinite (buffer, numSamples);
 
-    // Both amps receive the same mono input.
     auto* inL = buffer.getWritePointer (0);
     auto* inR = buffer.getWritePointer (1);
 
     for (int ch = 0; ch < 2; ++ch)
         dry.copyFrom (ch, 0, buffer, ch, 0, numSamples);
+
+    // Preserve stereo effects before a panned amp pair. A lone amp or a pair at
+    // the same pan takes the mid signal. Ramp the width when a lane is stomped.
+    inputSpread.setTargetValue (active[0] && active[1] ? (parameters.get (bPan) - parameters.get (aPan)) * 0.005f : 0.0f);
+    auto* side = dry.getWritePointer (2);
+    for (int i = 0; i < numSamples; ++i)
+        side[i] = 0.5f * (inL[i] - inR[i]) * inputSpread.getNextValue();
 
     for (int a = 0; a < numAmps; ++a)
     {
@@ -123,8 +131,9 @@ void AmpSection::process (AudioBuffer<float>& buffer, int numSamples) noexcept
         auto* r = amp.getWritePointer (1);
         auto& trim = inputTrim[(size_t) a];
 
+        const float sign = a == 0 ? 1.0f : -1.0f;
         for (int i = 0; i < numSamples; ++i)
-            l[i] = r[i] = 0.5f * (inL[i] + inR[i]) * trim.getNextValue();
+            l[i] = r[i] = (0.5f * (inL[i] + inR[i]) + sign * side[i]) * trim.getNextValue();
 
         // Amp source -> mono in channel 0
         if (nams[(size_t) a].isLoaded())
