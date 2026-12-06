@@ -4523,6 +4523,46 @@ namespace
         }
 
         {
+            // Board recording: inputs 1 and 2 go to a stereo file in that order and straight to the outputs
+            AudioEngine e;
+            e.prepare (kSampleRate, kBlockSize);
+            const auto file = folder.getChildFile ("board.wav");
+            std::vector<float> left (kBlockSize), right (kBlockSize), outL (kBlockSize), outR (kBlockSize);
+            for (int i = 0; i < kBlockSize; ++i)
+            {
+                left[(size_t) i] = 0.25f * std::sin (0.05f * (float) i);
+                right[(size_t) i] = -0.5f * std::sin (0.11f * (float) i);
+            }
+            const float* ins[] { left.data(), right.data() };
+            float* outs[] { outL.data(), outR.data() };
+            e.getInputRecorder().start (file, kSampleRate, 2);
+            e.setBoardMonitor (true);
+            for (int block = 0; block < 8; ++block)
+                e.processBlock (ins, 2, outs, 2, kBlockSize);
+            e.setBoardMonitor (false);
+            const auto take = e.getInputRecorder().stop();
+
+            AudioBuffer<float> read;
+            WavAudioFormat wav;
+            if (std::unique_ptr<AudioFormatReader> reader (wav.createReaderFor (file.createInputStream().release(), true)); reader != nullptr)
+            {
+                read.setSize ((int) reader->numChannels, (int) reader->lengthInSamples);
+                reader->read (&read, 0, (int) reader->lengthInSamples, 0, true, true);
+            }
+            const auto sameAs = [&] (int ch, const std::vector<float>& want)
+            {
+                for (int i = 0; i < kBlockSize; ++i)
+                    if (std::abs (read.getSample (ch, i) - want[(size_t) i]) > 1.0e-6f)
+                        return false;
+                return true;
+            };
+            check (take.isComplete() && read.getNumChannels() == 2 && read.getNumSamples() == 8 * kBlockSize
+                       && sameAs (0, left) && sameAs (1, right),
+                   "board recording writes inputs 1 and 2 to a stereo file, left and right in order");
+            check (outL == left && outR == right, "board recording plays the board straight out, unchanged");
+        }
+
+        {
             InputRecorder recorder (1024);
             const auto file = folder.getChildFile ("dropped.wav");
             std::vector<float> tooMuch (5000, 0.5f);

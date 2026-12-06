@@ -53,6 +53,11 @@ public:
     /** Records the raw selected input to a WAV (see InputRecorder). */
     InputRecorder& getInputRecorder() noexcept { return inputRecorder; }
 
+    /** Board recording: the first two inputs (a pedalboard's L/R out) are recorded as a stereo take and played
+        straight to the first two outputs instead of the rig, so what is heard is what is recorded. */
+    void setBoardMonitor (bool on) noexcept { boardMonitor.store (on); }
+    bool isBoardMonitoring() const noexcept  { return boardMonitor.load(); }
+
     /** Re-amp capture for NAM training: while it runs it owns the device outputs (see ReampCapture). */
     ReampCapture& getReampCapture() noexcept { return reampCapture; }
 
@@ -213,6 +218,7 @@ private:
     juce::SmoothedValue<float> inputGain, outputGain, transitionGain;
 
     std::atomic<int> inputChannel { 0 };
+    std::atomic<bool> boardMonitor { false };
     std::atomic<float> inputGainDb { 0.0f };
     std::atomic<float> outputGainDb { defaultOutputDb };
     std::atomic<bool> muted { false };

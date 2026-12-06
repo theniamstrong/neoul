@@ -319,7 +319,8 @@ void MainComponent::publishEngineWeb()
         { "inputGain", engine.getInputGainDb() }, { "master", engine.getOutputGainDb() },
         { "level", rig.getPresetLevelDb() }, { "channels", channels },
         { "channel", inputChannelBox.getSelectedItemIndex() },
-        { "recording", engine.getInputRecorder().isRecording() },
+        { "recording", engine.getInputRecorder().isRecording() && ! engine.isBoardMonitoring() },
+        { "boardRecording", engine.isBoardMonitoring() },
         { "reloadAmp", rig.getReloadAmpOnPresetChange() }, { "device", deviceStatus.getText() },
         { "status", messageLabel.getText() }, { "knownPlugins", knownPlugins }, { "pluginLooks", pluginLooks },
         { "edition", EG_PUBLIC_EDITION ? "public" : "personal" }, { "version", NEOUL_VERSION }, { "sourceUrl", NEOUL_SOURCE_URL },
@@ -656,6 +657,13 @@ void MainComponent::handleEngineWebAction (const var& event)
     else if (type == "keys") showShortcuts();
     else if (type == "capture") showCapture();
     else if (type == "record") toggleInputRecording();
+    else if (type == "recordBoard") toggleInputRecording (true);
+    else if (type == "openRecordings")
+    {
+        const auto folder = settings().getFile().getSiblingFile ("Recordings");
+        folder.createDirectory();
+        folder.startAsProcess();
+    }
 #if EG_WITH_TRAINER
     else if (type == "trainer" && ! EG_PUBLIC_EDITION) showTrainer();
 #endif

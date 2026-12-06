@@ -261,8 +261,11 @@ void AudioEngine::processBlock (const float* const* inputs, int numInputs,
     const auto channel = inputChannel.load();
     const float* input = (inputs != nullptr && isPositiveAndBelow (channel, numInputs)) ? inputs[channel] : nullptr;
 
-    if (input != nullptr)
-        inputRecorder.push (input, numSamples);
+    const auto board = boardMonitor.load();
+    if (board && inputs != nullptr && numInputs >= 2 && inputs[0] != nullptr && inputs[1] != nullptr)
+        inputRecorder.push (inputs, 2, numSamples);
+    else if (! board && input != nullptr)
+        inputRecorder.push (&input, 1, numSamples);
 
     const bool cutNow = panicRequested.exchange (false);
     if (cutNow || isPanicHeld())
@@ -283,6 +286,23 @@ void AudioEngine::processBlock (const float* const* inputs, int numInputs,
     {
         trainerAudio.silenceInput();
         trainerAudio.stopTones();
+        outputGain.setCurrentAndTargetValue (0.0f);
+        return;
+    }
+
+    // Board recording: the board's L/R go straight out (mute still silences them); the rig resumes from silence.
+    if (board)
+    {
+        const auto silent = muted.load();
+        for (int ch = 0; ch < numOutputs; ++ch)
+            if (outputs[ch] != nullptr)
+            {
+                if (! silent && ch < 2 && inputs != nullptr && ch < numInputs && inputs[ch] != nullptr)
+                    FloatVectorOperations::copy (outputs[ch], inputs[ch], numSamples);
+                else
+                    FloatVectorOperations::clear (outputs[ch], numSamples);
+            }
+        trainerAudio.silenceInput();
         outputGain.setCurrentAndTargetValue (0.0f);
         return;
     }

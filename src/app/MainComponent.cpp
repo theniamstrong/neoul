@@ -1145,7 +1145,7 @@ void MainComponent::timerCallback()
         saveSession();
 }
 
-void MainComponent::toggleInputRecording()
+void MainComponent::toggleInputRecording (bool board)
 {
     auto& engine = rig.getEngine();
 
@@ -1167,11 +1167,18 @@ void MainComponent::toggleInputRecording()
         return;
     }
 
-    const auto name = Time::getCurrentTime().formatted ("DI_%Y-%m-%d_%H-%M-%S");
+    if (board)
+        if (auto* device = deviceManager.getCurrentAudioDevice(); device->getActiveInputChannels().countNumberOfSetBits() < 2)
+        {
+            setStatus (String::fromUTF8 ("보드 녹음 안 됨: 인터페이스 입력이 두 개(L·R) 켜져 있어야 합니다."));
+            return;
+        }
+
+    const auto name = Time::getCurrentTime().formatted (board ? "BOARD_%Y-%m-%d_%H-%M-%S" : "DI_%Y-%m-%d_%H-%M-%S");
     // Recordings sit beside the settings, in the program's own data folder.
     const auto file = settings().getFile().getSiblingFile ("Recordings").getNonexistentChildFile (name, ".wav", false);
 
-    if (const auto error = engine.getInputRecorder().start (file, engine.getSampleRate()); error.isNotEmpty())
+    if (const auto error = engine.getInputRecorder().start (file, engine.getSampleRate(), board ? 2 : 1); error.isNotEmpty())
     {
         setStatus (error);
         return;
@@ -1182,11 +1189,14 @@ void MainComponent::toggleInputRecording()
     resized();
     recordButton.setToggleState (true, dontSendNotification);
     recordButton.setButtonText (String::fromUTF8 ("녹음 중지 0초"));
-    setStatus ("Recording the raw input: " + file.getFileName());
+    engine.setBoardMonitor (board);
+    setStatus ((board ? String::fromUTF8 ("보드 녹음 중(입력 1·2, 보드 소리를 그대로 들려줌): ") : String ("Recording the raw input: ")) + file.getFileName());
 }
 
 void MainComponent::stopInputRecording()
 {
+    const auto board = rig.getEngine().isBoardMonitoring();
+    rig.getEngine().setBoardMonitor (false);
     const auto take = rig.getEngine().getInputRecorder().stop();
 
     recordButton.setToggleState (false, dontSendNotification);
@@ -1200,7 +1210,7 @@ void MainComponent::stopInputRecording()
         return;
     }
 
-    auto text = "DI " + String (take.getSeconds(), 1) + " s, peak "
+    auto text = String (board ? "BOARD " : "DI ") + String (take.getSeconds(), 1) + " s, peak "
               + String (Decibels::gainToDecibels (take.peak, -120.0f), 1) + " dBFS";
 
     if (take.peak < Decibels::decibelsToGain (-60.0f))

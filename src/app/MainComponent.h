@@ -133,7 +133,7 @@ private:
 
     void setStatus (const juce::String&);
     void showCapture();
-    void toggleInputRecording();
+    void toggleInputRecording (bool board = false);
     void stopInputRecording();
     void markDirty() { dirty = true; }
     juce::String describeDevice() const;

@@ -15,7 +15,7 @@ InputRecorder::~InputRecorder()
     stop();
 }
 
-String InputRecorder::start (const File& newFile, double sampleRate)
+String InputRecorder::start (const File& newFile, double sampleRate, int numChannels)
 {
     if (isRecording())
         return "Already recording.";
@@ -37,7 +37,7 @@ String InputRecorder::start (const File& newFile, double sampleRate)
     WavAudioFormat wav;
     auto writer = wav.createWriterFor (stream, AudioFormatWriter::Options{}
                                                    .withSampleRate (sampleRate)
-                                                   .withNumChannels (1)
+                                                   .withNumChannels (jlimit (1, 2, numChannels))
                                                    .withBitsPerSample (32)
                                                    .withSampleFormat (AudioFormatWriterOptions::SampleFormat::floatingPoint));
 
@@ -54,6 +54,7 @@ String InputRecorder::start (const File& newFile, double sampleRate)
     peak = 0.0f;
     currentFile = newFile;
     currentRate = sampleRate;
+    channelCount = jlimit (1, 2, numChannels);
 
     writerThread.startThread();
     auto threaded = std::make_unique<AudioFormatWriter::ThreadedWriter> (writer.release(), writerThread, fifoSize);
@@ -114,14 +115,12 @@ bool InputRecorder::needsStopping() const noexcept
     return isRecording() && (deviceInterrupted.load() || getSeconds() >= maxSeconds);
 }
 
-void InputRecorder::push (const float* samples, int numSamples) noexcept
+void InputRecorder::push (const float* const* channels, int numChannels, int numSamples) noexcept
 {
     const SpinLock::ScopedTryLockType lock (writerLock);
 
-    if (! lock.isLocked() || threadedWriter == nullptr || deviceInterrupted.load())
+    if (! lock.isLocked() || threadedWriter == nullptr || deviceInterrupted.load() || numChannels != channelCount)
         return;
-
-    const float* const channels[] { samples };
 
     if (! threadedWriter->write (channels, numSamples))
     {
@@ -129,14 +128,15 @@ void InputRecorder::push (const float* samples, int numSamples) noexcept
         return;
     }
 
-    for (int i = 0; i < numSamples; ++i)
-    {
-        const auto level = std::abs (samples[i]);
-        peak = jmax (peak, level);
+    for (int ch = 0; ch < numChannels; ++ch)
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const auto level = std::abs (channels[ch][i]);
+            peak = jmax (peak, level);
 
-        if (level >= clipLevel)
-            ++clippedSamples;
-    }
+            if (level >= clipLevel)
+                ++clippedSamples;
+        }
 
     samplesWritten.fetch_add (numSamples, std::memory_order_relaxed);
 }

@@ -8,7 +8,7 @@
 namespace eg
 {
 
-/** Writes the raw guitar input to a mono 32-bit float WAV: the samples the device delivered,
+/** Writes the raw guitar input to a mono 32-bit float WAV (or two inputs to a stereo one, for a pedalboard's L/R out): the samples the device delivered,
     before the input gain and everything after it, so a take can be measured and re-amped
     later at the level it really had.
 
@@ -44,7 +44,8 @@ public:
     ~InputRecorder();
 
     /** Refuses a file that already exists. Returns an empty string, or what went wrong. */
-    juce::String start (const juce::File& newFile, double sampleRate);
+    juce::String start (const juce::File& newFile, double sampleRate, int numChannels = 1);
+    int getNumChannels() const noexcept { return channelCount; }
 
     /** Finishes the file. A take that captured nothing leaves no file behind. */
     Result stop();
@@ -56,7 +57,9 @@ public:
     bool needsStopping() const noexcept;
 
     //== Audio thread ================================================================
-    void push (const float* samples, int numSamples) noexcept;
+    /** Takes exactly as many channels as the take was started with; anything else is ignored. */
+    void push (const float* const* channels, int numChannels, int numSamples) noexcept;
+    void push (const float* samples, int numSamples) noexcept { push (&samples, 1, numSamples); }
 
     /** Any thread. Nothing more is recorded: a restarted device may run at another rate,
         and the gap would be invisible in the file. */
@@ -70,6 +73,7 @@ private:
 
     juce::File currentFile;
     double currentRate = 0.0;
+    int channelCount = 1;
     std::atomic<juce::int64> samplesWritten { 0 };
     std::atomic<bool> deviceInterrupted { false };
 
