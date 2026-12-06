@@ -1836,8 +1836,10 @@ header.band { flex-wrap: nowrap; min-width: 0; }
       +setGroup('입력',setRow('입력 채널','기타를 꽂은 인터페이스 입력',select('입력 채널','channel',channels))
         +setRow('입력 게인','엔진 안에서 더하는 게인',`<div class="set-slider">${io('inputGain','입력 게인',-24,24)}</div>`))
       +setGroup('녹음',setRow('DI 녹음','기타 원음을 WAV 파일로 저장합니다',native(state.recording?'녹음 중지':'녹음 시작','record'))
+        +setRow('보드 입력','페달보드 L · R을 꽂은 입력 두 개. 게인 노브가 없는 라인 입력이면 좌우 크기가 정확히 같습니다',
+          select('보드 입력','boardInputs',state.channels.length>1?state.channels.slice(0,-1).map((channel,i)=>option(i,channel+' · '+state.channels[i+1],state.boardInputs??0)).join(''):option(0,'입력 1 · 2',0)))
         +setRow('보드 녹음',state.boardRecording?`녹음 중 ${Math.round(state.recordTime??0)}초 · 보드 소리를 그대로 들려줍니다`
-            :'입력 1 · 2(L · R)에 꽂은 페달보드 출력을 스테레오 WAV로 저장합니다. 위의 입력 채널과 상관없이 두 입력을 함께 녹음하고, 녹음하는 동안 너울 대신 보드 소리가 그대로 나옵니다',
+            :'고른 두 입력을 왼쪽 · 오른쪽 스테레오 WAV로 저장합니다. 녹음하는 동안 너울 대신 보드 소리가 그대로 나옵니다',
           native(state.boardRecording?'녹음 중지':'녹음 시작','recordBoard'))
         +setRow('녹음 파일','DI · 보드 녹음이 저장되는 폴더',native('폴더 열기','openRecordings'))
         +setRow('캡처 · 리앰프','NAM 캡처를 만들 리앰프 녹음',native('열기…','capture')));

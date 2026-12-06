@@ -53,8 +53,11 @@ public:
     /** Records the raw selected input to a WAV (see InputRecorder). */
     InputRecorder& getInputRecorder() noexcept { return inputRecorder; }
 
-    /** Board recording: the first two inputs (a pedalboard's L/R out) are recorded as a stereo take and played
-        straight to the first two outputs instead of the rig, so what is heard is what is recorded. */
+    /** Board recording: two neighbouring inputs (a pedalboard's L/R out, from setBoardInputs) are recorded as a
+        stereo take and played straight to the first two outputs instead of the rig, so what is heard is what is
+        recorded. */
+    void setBoardInputs (int firstIndex) noexcept { boardFirstInput.store (juce::jmax (0, firstIndex)); }
+    int getBoardInputs() const noexcept           { return boardFirstInput.load(); }
     void setBoardMonitor (bool on) noexcept { boardMonitor.store (on); }
     bool isBoardMonitoring() const noexcept  { return boardMonitor.load(); }
 
@@ -219,6 +222,7 @@ private:
 
     std::atomic<int> inputChannel { 0 };
     std::atomic<bool> boardMonitor { false };
+    std::atomic<int> boardFirstInput { 0 };
     std::atomic<float> inputGainDb { 0.0f };
     std::atomic<float> outputGainDb { defaultOutputDb };
     std::atomic<bool> muted { false };

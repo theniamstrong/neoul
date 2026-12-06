@@ -262,8 +262,15 @@ void AudioEngine::processBlock (const float* const* inputs, int numInputs,
     const float* input = (inputs != nullptr && isPositiveAndBelow (channel, numInputs)) ? inputs[channel] : nullptr;
 
     const auto board = boardMonitor.load();
-    if (board && inputs != nullptr && numInputs >= 2 && inputs[0] != nullptr && inputs[1] != nullptr)
-        inputRecorder.push (inputs, 2, numSamples);
+    const auto first = boardFirstInput.load();
+    const float* boardPair[] { nullptr, nullptr };
+    if (inputs != nullptr && first + 1 < numInputs)
+    {
+        boardPair[0] = inputs[first];
+        boardPair[1] = inputs[first + 1];
+    }
+    if (board && boardPair[0] != nullptr && boardPair[1] != nullptr)
+        inputRecorder.push (boardPair, 2, numSamples);
     else if (! board && input != nullptr)
         inputRecorder.push (&input, 1, numSamples);
 
@@ -297,8 +304,8 @@ void AudioEngine::processBlock (const float* const* inputs, int numInputs,
         for (int ch = 0; ch < numOutputs; ++ch)
             if (outputs[ch] != nullptr)
             {
-                if (! silent && ch < 2 && inputs != nullptr && ch < numInputs && inputs[ch] != nullptr)
-                    FloatVectorOperations::copy (outputs[ch], inputs[ch], numSamples);
+                if (! silent && ch < 2 && boardPair[ch] != nullptr)
+                    FloatVectorOperations::copy (outputs[ch], boardPair[ch], numSamples);
                 else
                     FloatVectorOperations::clear (outputs[ch], numSamples);
             }

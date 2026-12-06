@@ -320,7 +320,7 @@ void MainComponent::publishEngineWeb()
         { "level", rig.getPresetLevelDb() }, { "channels", channels },
         { "channel", inputChannelBox.getSelectedItemIndex() },
         { "recording", engine.getInputRecorder().isRecording() && ! engine.isBoardMonitoring() },
-        { "boardRecording", engine.isBoardMonitoring() },
+        { "boardRecording", engine.isBoardMonitoring() }, { "boardInputs", engine.getBoardInputs() },
         { "reloadAmp", rig.getReloadAmpOnPresetChange() }, { "device", deviceStatus.getText() },
         { "status", messageLabel.getText() }, { "knownPlugins", knownPlugins }, { "pluginLooks", pluginLooks },
         { "edition", EG_PUBLIC_EDITION ? "public" : "personal" }, { "version", NEOUL_VERSION }, { "sourceUrl", NEOUL_SOURCE_URL },
@@ -658,6 +658,11 @@ void MainComponent::handleEngineWebAction (const var& event)
     else if (type == "capture") showCapture();
     else if (type == "record") toggleInputRecording();
     else if (type == "recordBoard") toggleInputRecording (true);
+    else if (type == "boardInputs")
+    {
+        engine.setBoardInputs (event["value"].toString().getIntValue());   // the select sends its value as text
+        settings().setValue ("boardInputs", engine.getBoardInputs());
+    }
     else if (type == "openRecordings")
     {
         const auto folder = settings().getFile().getSiblingFile ("Recordings");

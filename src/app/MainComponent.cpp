@@ -257,6 +257,7 @@ MainComponent::MainComponent (ApplicationProperties& props, bool openAudioDevice
         if (line.contains ("="))
             hostSync.set (line.upToFirstOccurrenceOf ("=", false, false).trim(), line.fromFirstOccurrenceOf ("=", false, false).trim());
     rig.setHostSyncParameters (hostSync);
+    rig.getEngine().setBoardInputs (settings().getIntValue ("boardInputs", 0));   // the pair board recording uses
 
     if (openAudioDevice)
         initialiseAudio();
@@ -1168,9 +1169,10 @@ void MainComponent::toggleInputRecording (bool board)
     }
 
     if (board)
-        if (auto* device = deviceManager.getCurrentAudioDevice(); device->getActiveInputChannels().countNumberOfSetBits() < 2)
+        if (auto* device = deviceManager.getCurrentAudioDevice();
+            device->getActiveInputChannels().countNumberOfSetBits() < engine.getBoardInputs() + 2)
         {
-            setStatus (String::fromUTF8 ("보드 녹음 안 됨: 인터페이스 입력이 두 개(L·R) 켜져 있어야 합니다."));
+            setStatus (String::fromUTF8 ("보드 녹음 안 됨: 고른 입력 두 개가 오디오 장치에서 켜져 있지 않습니다."));
             return;
         }
 

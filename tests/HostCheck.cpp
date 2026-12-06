@@ -4563,6 +4563,20 @@ namespace
         }
 
         {
+            // ...and from any pair of inputs, such as fixed-gain line inputs 5 and 6
+            AudioEngine e;
+            e.prepare (kSampleRate, kBlockSize);
+            std::vector<float> silent (kBlockSize, 0.0f), left (kBlockSize, 0.3f), right (kBlockSize, -0.2f), outL (kBlockSize), outR (kBlockSize);
+            const float* ins[] { silent.data(), silent.data(), silent.data(), silent.data(), left.data(), right.data() };
+            float* outs[] { outL.data(), outR.data() };
+            e.setBoardInputs (4);
+            e.setBoardMonitor (true);
+            e.processBlock (ins, 6, outs, 2, kBlockSize);
+            e.setBoardMonitor (false);
+            check (outL == left && outR == right, "board recording takes the chosen input pair (5 and 6 here)");
+        }
+
+        {
             InputRecorder recorder (1024);
             const auto file = folder.getChildFile ("dropped.wav");
             std::vector<float> tooMuch (5000, 0.5f);
