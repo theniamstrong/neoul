@@ -4375,12 +4375,18 @@ namespace
                 { "id": "two", "name": "Pedal A", "part": " drive", "controls": [ { "name": "Gain" }, { "name": "High" },
                                                                                   { "name": "Volume", "fixed": "12" } ] },
                 { "id": "one", "name": "Pedal B", "controls": [ { "name": "Level" } ] },
+                { "id": "narrow", "name": "Pedal D", "controls": [ { "name": "Gain", "min": 20 }, { "name": "Tone" } ] },
                 { "id": "three", "name": "Pedal C", "controls": [ { "name": "A" }, { "name": "B" }, { "name": "C" } ] } ])");
             const auto& pedals = capturePedals (folder);
             const auto* two = findCapturePedal (folder, "two");
-            check (pedals.size() == 2 && two != nullptr && two->title() == "Pedal A drive"
+            const auto* narrow = findCapturePedal (folder, "narrow");
+            check (narrow != nullptr && narrow->plan()[0] == "g2_t0" && narrow->plan()[3] == "g6_t10"
+                     && narrow->plan()[9] == "g4_t2.5" && narrow->plan()[10] == "g8_t7.5" && two->plan()[3] == "g5_t10",
+                   "a knob that is silent at its left end is recorded from the position that sounds (range min 20 %)",
+                   narrow != nullptr ? narrow->plan().joinIntoString (" ") : String());
+            check (pedals.size() == 3 && two != nullptr && two->title() == "Pedal A drive"
                      && two->turned() == StringArray { "Gain", "High" } && two->plan().size() == 11
-                     && pedals[1].turned() == StringArray { "Level" } && pedals[1].plan().size() == 8
+                     && pedals[1].turned() == StringArray { "Level" } && pedals[1].plan().size() == 8 && pedals[1].plan()[1] == "g2_t5"
                      && findCapturePedal (folder, "three") == nullptr,
                    "the capture window reads the player's pedals and their knobs from capture-pedals.json");
             folder.deleteRecursively();

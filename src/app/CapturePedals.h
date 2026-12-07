@@ -18,6 +18,9 @@ struct CapturePedal
     {
         juce::String name;
         juce::String fixed;   // empty: turned during the session
+        // The part of the knob's travel that is recorded, in percent. A knob that silences the pedal at its left end
+        // (a take there fails as "no signal") starts higher; the positions below are spread over this range.
+        double minPercent = 0.0, maxPercent = 100.0;
     };
 
     juce::String id, name, part, note;   // part: which side or mode of the pedal this session takes
@@ -35,13 +38,29 @@ struct CapturePedal
     juce::String title() const { return name + part; }
 
     /** Positions as "g<0-10>_t<0-10>" labels (what the trainer reads), the last two kept out of training to
-        check the in-between. Two knobs: corners, edges and middle of the square. One knob: six steps. */
+        check the in-between. Two knobs: corners, edges and middle of the square. One knob: six steps. The knob
+        positions are spread over each knob's recorded range, and are always the real position of the knob. */
     juce::StringArray plan() const
     {
-        if (turned().size() == 1)
-            return { "g0_t5", "g2_t5", "g4_t5", "g6_t5", "g8_t5", "g10_t5", "g3_t5", "g7_t5" };
-        return { "g0_t0", "g0_t5", "g0_t10", "g5_t10", "g5_t5", "g5_t0", "g10_t0", "g10_t5", "g10_t10",
-                 "g2.5_t2.5", "g7.5_t7.5" };
+        std::vector<const Control*> knobs;
+        for (const auto& c : controls)
+            if (c.fixed.isEmpty())
+                knobs.push_back (&c);
+
+        // 0..1 along the recorded range of knob k, on the 0..10 scale of the real knob, without trailing zeros
+        const auto value = [&] (size_t k, double fraction)
+        {
+            const auto v = (knobs[k]->minPercent + fraction * (knobs[k]->maxPercent - knobs[k]->minPercent)) / 10.0;
+            auto text = juce::String (v, 2);
+            while (text.endsWithChar ('0')) text = text.dropLastCharacters (1);
+            return text.endsWithChar ('.') ? text.dropLastCharacters (1) : text;
+        };
+        const auto label = [&] (double gain, double tone) { return "g" + value (0, gain) + "_t" + (knobs.size() > 1 ? value (1, tone) : juce::String ("5")); };
+
+        if (knobs.size() == 1)
+            return { label (0, 0), label (0.2, 0), label (0.4, 0), label (0.6, 0), label (0.8, 0), label (1, 0), label (0.3, 0), label (0.7, 0) };
+        return { label (0, 0), label (0, 0.5), label (0, 1), label (0.5, 1), label (0.5, 0.5), label (0.5, 0), label (1, 0),
+                 label (1, 0.5), label (1, 1), label (0.25, 0.25), label (0.75, 0.75) };
     }
 
     juce::StringArray holdout() const
@@ -53,7 +72,7 @@ struct CapturePedal
 
 /** The pedals the capture window offers. The player's own pedals, with their knob names and where each other control
     stays, come from capture-pedals.json in the app's data folder (an array of { id, name, part, note, controls:
-    [ { name, fixed } ] }); without it, a generic drive and a generic boost. Read once. */
+    [ { name, fixed, min, max } ]; min and max, in percent of the knob's travel, narrow a turned knob's recorded range); without it, a generic drive and a generic boost. Read once. */
 inline const std::vector<CapturePedal>& capturePedals (const juce::File& dataFolder)
 {
     static const std::vector<CapturePedal> pedals = [&]
@@ -67,7 +86,12 @@ inline const std::vector<CapturePedal>& capturePedals (const juce::File& dataFol
                                  item["note"].toString(), {} };
                 if (const auto* controls = item["controls"].getArray())
                     for (const auto& c : *controls)
-                        p.controls.push_back ({ c["name"].toString(), c["fixed"].toString() });
+                    {
+                        CapturePedal::Control control { c["name"].toString(), c["fixed"].toString() };
+                        if (c.hasProperty ("min")) control.minPercent = juce::jlimit (0.0, 90.0, (double) c["min"]);
+                        if (c.hasProperty ("max")) control.maxPercent = juce::jlimit (control.minPercent + 10.0, 100.0, (double) c["max"]);
+                        p.controls.push_back (control);
+                    }
                 if (p.id.isNotEmpty() && p.name.isNotEmpty() && juce::isPositiveAndBelow (p.turned().size() - 1, 2))
                     list.push_back (std::move (p));
             }

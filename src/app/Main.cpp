@@ -188,6 +188,7 @@ public:
             copy.createDirectory();
             home.getChildFile ("EGEngine.settings").copyFileTo (copy.getChildFile ("EGEngine.settings"));
             home.getChildFile ("Presets").copyDirectoryTo (copy.getChildFile ("Presets"));
+            home.getChildFile ("capture-pedals.json").copyFileTo (copy.getChildFile ("capture-pedals.json"));
             options.folderName += "/" + copyName;
             openAudioDevice = false;
         }
