@@ -251,7 +251,9 @@ private:
     FootSwitch footSwitch;
     std::unique_ptr<juce::FileChooser> fileChooser;
 
-    // Output level of a NAM capture (the capture itself has no knobs: its settings are fixed)
+    // Tagged drive captures expose Gain and Tone alongside the ordinary NAM output trim.
+    std::array<juce::Slider, 2> namControls;
+    std::array<juce::Label, 2> namControlLabels;
     juce::Slider namTrim { juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow };
     juce::Label namTrimLabel;
 

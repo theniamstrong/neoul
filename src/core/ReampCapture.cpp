@@ -80,11 +80,26 @@ String ReampCapture::setInput (std::vector<float> samples, double sampleRate, co
     if (samples.empty() || sampleRate <= 0.0)
         return "The test signal is empty.";
 
+    // On cancellation a callback may still be reading the previous signal.
+    while (busy.load())
+        std::this_thread::yield();
     signal = std::move (samples);
     inputRate = sampleRate;
     inputFile = source;
     reset();
     return {};
+}
+
+void ReampCapture::clearInput()
+{
+    if (isRunning())
+        return;
+    while (busy.load())
+        std::this_thread::yield();
+    signal.clear();
+    inputFile = File();
+    inputRate = 0.0;
+    reset();
 }
 
 String ReampCapture::start (const Settings& newSettings, double deviceSampleRate)
@@ -291,6 +306,42 @@ std::vector<float> ReampCapture::makeSine (double sampleRate, double seconds, fl
     }
 
     return x;
+}
+
+std::vector<float> ReampCapture::makeDriveInput()
+{
+    // The two identical 9 s passages and the two isolated timing impulses use the
+    // existing re-amp alignment and repeatability checks. The middle passage is new.
+    std::vector<float> signal (30 * v3Rate, 0.0f);
+    Random random (47111);
+    const double notes[] { 82.41, 110.0, 146.83, 196.0, 246.94, 329.63, 440.0 };
+    for (int section = 0; section < 2; ++section)
+    {
+        const int offset = (section == 0 ? 0 : 12) * (int) v3Rate;
+        for (int hit = 0; hit < 16; ++hit)
+        {
+            const auto onset = offset + (int) v3Rate / 4 + hit * (int) v3Rate / 2;
+            const auto root = notes[(hit + 3 * section) % std::size (notes)];
+            const auto level = 0.09 + 0.74 * ((hit * 5 + section) % 8) / 7.0;
+            double noise = 0.0;
+            for (int i = 0; i < (int) v3Rate / 2; ++i)
+            {
+                const auto t = (double) i / v3Rate;
+                const auto phase = MathConstants<double>::twoPi * root * t;
+                noise += 0.24 * ((2 * random.nextDouble() - 1) - noise);
+                const auto picked = 0.55 * std::sin (phase) + 0.16 * std::sin (2 * phase)
+                                  + 0.10 * std::sin (3 * phase) + 0.07 * std::sin (5 * phase);
+                const auto chord = 0.44 * picked + 0.26 * std::sin (1.4983 * phase) + 0.20 * std::sin (2.52 * phase);
+                const auto input = hit % 4 == 3 ? noise : (hit % 4 == 2 ? chord : picked) + noise * std::exp (-45 * t);
+                const auto envelope = jmin (1.0, i / 36.0, (v3Rate / 2 - i) / 240.0) * std::exp (-3 * t);
+                signal[(size_t) (onset + i)] = (float) (level * envelope * input);
+            }
+        }
+    }
+    for (auto blip : v3Blips)
+        signal[(size_t) blip] = 0.5f;
+    std::copy_n (signal.begin(), v3Validation, signal.end() - v3Validation);
+    return signal;
 }
 
 float ReampCapture::sineLevelDb (const std::vector<float>& y, double sampleRate)

@@ -217,8 +217,19 @@ void MainComponent::publishEngineWeb()
                                                0, 1, param->getDefaultValue(), "" }, param->getValue()));
         }
         else if (block.getSource() == ChainBlock::Source::nam)
+        {
+            if (block.getNam().hasDriveControls())
+            {
+                const auto& names = block.getNam().getControlNames();
+                controls.add (parameter ({ "namGain", names[0].isNotEmpty() ? names[0] : String ("Gain"), 0, 10, 5, "" },
+                                         block.getNam().getDriveGain()));
+                if (names.size() != 1)
+                    controls.add (parameter ({ "namTone", names[1].isNotEmpty() ? names[1] : String ("Tone"), 0, 10, 5, "" },
+                                             block.getNam().getDriveTone()));
+            }
             controls.add (parameter ({ "namTrim", "NAM Level", ChainBlock::minNamTrimDb, ChainBlock::maxNamTrimDb,
                                         0, "dB" }, block.getNam().getTrimDb()));
+        }
         else
         {
             const auto& p = block.getParameters();
@@ -835,9 +846,13 @@ void MainComponent::handleEngineWebAction (const var& event)
             unitKey = block->getInfo().key;
             if (block->getSource() == ChainBlock::Source::builtIn)
                 params = &block->getParameters();
-            else if (type == "param" && key == "namTrim" && block->getSource() == ChainBlock::Source::nam)
+            else if (type == "param" && block->getSource() == ChainBlock::Source::nam)
             {
-                block->getNam().setTrimDb (jlimit (ChainBlock::minNamTrimDb, ChainBlock::maxNamTrimDb, number));
+                auto& nam = block->getNam();
+                if (key == "namTrim") nam.setTrimDb (jlimit (ChainBlock::minNamTrimDb, ChainBlock::maxNamTrimDb, number));
+                else if (key == "namGain" && nam.hasDriveControls()) nam.setDriveGain (number);
+                else if (key == "namTone" && nam.hasDriveControls()) nam.setDriveTone (number);
+                else return;
                 rig.markModified();
             }
             else if (block->getSource() == ChainBlock::Source::external)

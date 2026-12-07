@@ -22,6 +22,7 @@ std::vector<std::pair<Command, KeyPress>> KeyBindings::defaults()
              { { T::toggleBlock, (int) BlockId::gate },       KeyPress ('g') },
              { { T::toggleBlock, (int) BlockId::jry },     KeyPress ('y') },
              { { T::toggleBlock, (int) BlockId::kot }, KeyPress ('i') },
+             { { T::toggleBlock, (int) BlockId::oct }, KeyPress ('o') },
              { { T::toggleAmpChannel, 0 }, KeyPress ('b') },
              { { T::toggleAmpChannel, 1 }, KeyPress ('n') } };
 }

@@ -50,6 +50,13 @@ public:
     /** Extra output level, any thread (applied from the next block). */
     void setTrimDb (float db) noexcept             { trimDb.store (db); }
     float getTrimDb() const noexcept               { return trimDb.load(); }
+    bool hasDriveControls() const noexcept         { return conditioned.load(); }
+    /** The knobs a knob capture turns, by the pedal's own names (one or two); set on the message thread. */
+    const juce::StringArray& getControlNames() const noexcept { return controlNames; }
+    float getDriveGain() const noexcept            { return driveGain.load(); }
+    float getDriveTone() const noexcept            { return driveTone.load(); }
+    void setDriveGain (float value) noexcept       { driveGain.store (juce::jlimit (0.0f, 10.0f, value)); }
+    void setDriveTone (float value) noexcept       { driveTone.store (juce::jlimit (0.0f, 10.0f, value)); }
 
     void prepare (double sampleRate, int maximumBlockSize);
 
@@ -64,6 +71,9 @@ private:
 
     const Calibration calibration;
     std::atomic<float> trimDb { 0.0f };
+    std::atomic<float> driveGain { 5.0f }, driveTone { 5.0f };
+    std::atomic<bool> conditioned { false };
+    juce::StringArray controlNames;
 
     std::unique_ptr<NamModel> model;
     juce::SpinLock swapLock;

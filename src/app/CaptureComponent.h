@@ -2,6 +2,7 @@
 
 #include "core/AudioEngine.h"
 #include "CaptureCalibration.h"
+#include "CapturePedals.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
@@ -49,6 +50,11 @@ private:
     void refreshChannels();
     void refreshCalibrationRoute();
     void refreshSeries();
+    void toggleDriveSession();
+    bool openDriveSession (const juce::File&);
+    bool saveDriveSession (const juce::StringArray&);
+    void showDriveStep();
+    void trainDrive();
     juce::String currentSetting() const;
     bool channelsChosen (bool needOutput);
     void startCapture();
@@ -58,6 +64,13 @@ private:
     void finishProbe();
     void applyCalibration();
     void updateButtons();
+    void setVerdict (const juce::String&, juce::Colour);
+    void layoutGuided (juce::Rectangle<int>);
+    void adoptPedal (const CapturePedal*, const juce::String& title);
+    juce::String driveHint (int step) const;
+    juce::String knobSetting (int step) const;
+    juce::File modelFile() const;
+    juce::File dataFolder() const;   // where the settings and capture-pedals.json live
     juce::String describeDevice() const;
 
     juce::AudioDeviceManager& deviceManager;
@@ -68,6 +81,13 @@ private:
 
     std::unique_ptr<juce::FileChooser> fileChooser;
     juce::File takeFolder;
+    juce::File driveFolder;
+    juce::StringArray accepted;
+    juce::String standardHelp;
+    juce::ChildProcess trainer;
+    bool training = false;
+    int logPollTicks = 0;
+    juce::Time lastTrainingLog;
     juce::String takeName, takePedal, takeSetting, takeNotes, takeDevice;
     int takeSettingIndex = -1;
 
@@ -82,13 +102,25 @@ private:
                      sendButton { "Measure send" },
                      startButton { "Start capture" },
                      cancelButton { "Cancel" },
-                     folderButton { "Open folder" };
+                     folderButton { "Open folder" },
+                     driveButton, trainButton;
     juce::TextEditor nameEditor, seriesEditor, notesEditor, resultText;
     juce::ComboBox settingBox, outputBox, returnBox;
     juce::Slider levelSlider;
     double progress = 0.0;
     juce::ProgressBar progressBar { progress };
     float shownPeak = 0.0f, takePeak = 0.0f;
+
+    // The Gain · Tone session's own screen: stages, wiring card, knobs and map card, return meter, verdict
+    juce::Label verdict;
+    juce::Rectangle<int> stepsArea, connectArea, heroArea, knobsArea, mapArea, meterArea;
+    bool laidOutGuided = false;
+
+    // The session's pedal (nullptr for a session from before the pedal list), its positions and turned knobs
+    const CapturePedal* sessionPedal = nullptr;
+    juce::String pedalTitle, modelName;
+    juce::StringArray drivePlan, driveHoldout, controlNames;
+    juce::ComboBox pedalBox;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CaptureComponent)
 };

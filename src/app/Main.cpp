@@ -242,15 +242,23 @@ public:
                 });
         }
 
-        if (const auto index = args.indexOf ("--screenshot"); index >= 0 && index + 1 < args.size())
+        // Development aid: "--capture-shot <file.png> [--capture-session <folder>]" renders the re-amp capture
+        // window instead (with --shot-copy, so the session folder never lands in the user's settings).
+        const auto captureShot = args.indexOf ("--capture-shot");
+        if (const auto session = args.indexOf ("--capture-session"); captureShot >= 0 && session >= 0 && session + 1 < args.size())
+            properties.getUserSettings()->setValue ("captureDriveSession", args[session + 1].unquoted());
+
+        if (const auto index = captureShot >= 0 ? captureShot : args.indexOf ("--screenshot"); index >= 0 && index + 1 < args.size())
         {
             const File target (args[index + 1].unquoted());
 
-            Timer::callAfterDelay (args.contains ("--keys") ? 8000 : 6000, [this, target]
+            Timer::callAfterDelay (args.contains ("--keys") ? 8000 : 6000, [this, target, captureShot]
             {
                 if (auto* content = mainWindow != nullptr ? mainWindow->getContentComponent() : nullptr)
                 {
-                    const auto image = content->createComponentSnapshot (content->getLocalBounds(), true, 1.0f);
+                    if (captureShot >= 0)
+                        content = static_cast<MainComponent*> (content)->openCaptureWindow();
+                    const auto image = content != nullptr ? content->createComponentSnapshot (content->getLocalBounds(), true, 1.0f) : Image();
                     target.deleteFile();
                     FileOutputStream out (target);
                     PNGImageFormat().writeImageToStream (image, out);

@@ -60,6 +60,7 @@ public:
 #if EG_WITH_TRAINER
     void showTrainer();
 #endif
+    juce::Component* openCaptureWindow();   // development aid (--capture-shot): the capture window's content
 #if EG_WITH_ENGINE_WEB
     void showEngineWeb();
 #endif
@@ -133,6 +134,7 @@ private:
 
     void setStatus (const juce::String&);
     void showCapture();
+    juce::Component::SafePointer<juce::DialogWindow> captureWindow;
     void toggleInputRecording (bool board = false);
     void stopInputRecording();
     void markDirty() { dirty = true; }

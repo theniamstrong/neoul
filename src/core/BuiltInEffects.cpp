@@ -25,6 +25,7 @@ const BlockInfo& getBlockInfo (BlockId id)
         { BlockId::reverb,     "reverb",     "REV",  true,  "" },
         { BlockId::jry,     "jry",     "JRY",  false, String::fromUTF8 ("투명 블루스 드라이브") },
         { BlockId::kot, "kot", "KOT",  false, String::fromUTF8 ("2채널 블루스 드라이브") },
+        { BlockId::oct, "oct", "OCT",  false, String::fromUTF8 ("폴리 옥타브") },
     };
 
     return infos[(int) id];

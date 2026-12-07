@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace eg
 {
@@ -24,7 +25,9 @@ public:
     static std::unique_ptr<NamModel> load (const std::filesystem::path& file, std::string& error);
 
     void reset (double sampleRate, int maximumBlockSize);
-    void process (const float* input, float* output, int numSamples) noexcept;
+    void process (const float* input, float* output, int numSamples, float gain = 0.5f, float tone = 0.5f) noexcept;
+    bool hasDriveControls() const noexcept { return conditioned; }
+    const std::vector<std::string>& getControlNames() const noexcept { return controlNames; }
 
     /** Sample rate the model was trained at (-1 if the file does not say). */
     double getExpectedSampleRate() const noexcept;
@@ -50,6 +53,8 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl;
     std::string architecture;
+    bool conditioned = false;
+    std::vector<std::string> controlNames;
 };
 
 } // namespace eg

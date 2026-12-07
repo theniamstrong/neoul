@@ -22,6 +22,7 @@
 #include "core/PedalModels.h"
 #include "core/ReverbPresets.h"
 #include "app/CaptureCalibration.h"
+#include "app/CapturePedals.h"
 #include "core/PluginLibrary.h"
 #include "core/PluginStateRestorer.h"
 #include "app/KeyBindings.h"
@@ -1080,8 +1081,8 @@ namespace
                      && keys.getKey ({ T::toggleMute, 0 }) == KeyPress ('m'),
                    "Esc, M (fixed), Ctrl+O and re-keying mute are refused", fixed);
 
-            check (keys.assign ({ T::toggleBlock, (int) BlockId::modulation }, KeyPress ('o')).isEmpty()
-                     && is ('o', { T::toggleBlock, (int) BlockId::modulation }) && ! keys.find (KeyPress ('t')).has_value(),
+            check (keys.assign ({ T::toggleBlock, (int) BlockId::modulation }, KeyPress ('p')).isEmpty()
+                     && is ('p', { T::toggleBlock, (int) BlockId::modulation }) && ! keys.find (KeyPress ('t')).has_value(),
                    "a free key can be bound and re-binding a command releases its old key");
 
             check (keys.move ({ T::toggleBlock, (int) BlockId::str }, KeyPress ('q')).isEmpty()
@@ -2528,6 +2529,34 @@ namespace
             const auto cut = sidebandDb (0.0f), full = sidebandDb (100.0f);
             check (full > cut + 2.0, "JRY: Bass changes how strongly a low note drives chord intermodulation",
                    String (cut, 1) + " to " + String (full, 1) + " dBc");
+        }
+
+        // OCT: with only one voice up, a 220 Hz note comes out an octave down (110 Hz) or an octave up (440 Hz), at
+        // about the note's own level when that voice is at unity (71 %)
+        {
+            // A pitch shifter restarts its read position every few tens of ms, so the level of a frequency is read in
+            // short frames (1024 samples) and averaged.
+            const auto framed = [&] (const std::vector<float>& v, double hz)
+            {
+                double sum = 0.0;
+                int frames = 0;
+                for (auto from = at (0.4); from + 1024 <= at (1.0); from += 1024, ++frames)
+                    sum += toneMagnitude (v, from, from + 1024, hz);
+                return sum / jmax (1, frames);
+            };
+            const auto note = makeSine (220.0, 1.0, 0.1f);
+            const auto voice = [&] (float sub, float up, double hz)
+            {
+                const auto out = renderBlock (BlockId::oct, note, { { "sub", sub }, { "up", up }, { "dry", 0.0f } });
+                return framed (out.left, hz);
+            };
+            const auto input = framed (note, 220.0);
+            const auto down = voice (71.0f, 0.0f, 110.0), downLeft = voice (71.0f, 0.0f, 220.0);
+            const auto up = voice (0.0f, 71.0f, 440.0), upLeft = voice (0.0f, 71.0f, 220.0);
+            check (down > 4.0 * downLeft && up > 4.0 * upLeft && dB (down / input) > -6.0 && dB (up / input) > -6.0,
+                   "OCT: the sub voice is an octave down and the up voice an octave up, near the note's level",
+                   "down " + String (dB (down / input), 1) + " dB (220 Hz left " + String (dB (downLeft / input), 1) + "), up "
+                       + String (dB (up / input), 1) + " dB (220 Hz left " + String (dB (upLeft / input), 1) + ")");
         }
 
         const std::pair<BlockId, String> liveLevels[] {
@@ -4035,6 +4064,16 @@ namespace
 
         // A "pedal": soft clipping and a round trip of `delay` samples
         auto pedal = [] (float s) { return 0.5f * std::tanh (2.0f * s); };
+        {
+            const auto probe = ReampCapture::makeDriveInput();
+            constexpr int delay = 273;
+            std::vector<float> wet (probe.size());
+            std::transform (probe.begin(), probe.end() - delay, wet.begin() + delay, pedal);
+            const auto result = ReampCapture::analyse (probe, wet, 48000);
+            check (probe.size() == 30 * 48000 && result.passed() && result.latencySamples == delay
+                   && result.replicateEsr && *result.replicateEsr < 1.0e-8,
+                   "guided Gain/Tone stimulus measures pedal latency and repeatability");
+        }
         auto through = [&] (int delay, float scale)
         {
             std::vector<float> y ((size_t) n, 0.0f);
@@ -4287,6 +4326,84 @@ namespace
     void runNamPedalTests()
     {
         std::cout << "\n== NAM capture in a pedal block ==" << std::endl;
+
+        {
+            const auto demo = File (__FILE__).getParentDirectory().getParentDirectory()
+                                  .getChildFile ("models/Conditional Drive Demo.nam");
+            ChainBlock drive (BlockId::dbd);
+            auto& capture = drive.getNam();
+            const auto error = capture.load (demo);
+            check (error.isEmpty() && capture.hasDriveControls(), "the conditioned drive has two control inputs", error);
+            if (error.isEmpty())
+            {
+                drive.setSource (ChainBlock::Source::nam);
+                drive.setEnabled (true);
+                const auto run = [&] (float gain, float tone) {
+                    capture.setDriveGain (gain);
+                    capture.setDriveTone (tone);
+                    drive.prepare (kSampleRate, kBlockSize);
+                    AudioBuffer<float> b (2, kBlockSize);
+                    for (int k = 0; k < 12; ++k)
+                    {
+                        for (int i = 0; i < kBlockSize; ++i)
+                        {
+                            const float x = 0.12f * (float) std::sin (0.25 * (i + k * kBlockSize));
+                            b.setSample (0, i, x);
+                            b.setSample (1, i, x);
+                        }
+                        drive.process (b, kBlockSize);
+                    }
+                    return b.getRMSLevel (0, 0, kBlockSize);
+                };
+                const auto low = run (2, 2);
+                check (run (8, 2) > low * 1.1f && run (2, 8) > low * 1.1f,
+                       "Gain and Tone independently change the rendered capture");
+                capture.setDriveGain (4);
+                capture.setDriveTone (2.5f);
+                ChainBlock restored (BlockId::dbd);
+                restored.fromValueTree (drive.toValueTree());
+                check (restored.getNam().hasDriveControls() && restored.getNam().getDriveGain() == 4
+                       && restored.getNam().getDriveTone() == 2.5f, "a preset recalls the conditioned drive and its knobs");
+            }
+        }
+        {
+            // The capture window's pedal list comes from capture-pedals.json in the data folder: entries turning one or
+            // two knobs are kept, others dropped, and each lists every control with where it stays
+            const auto folder = File::getSpecialLocation (File::tempDirectory).getChildFile ("EGHostCheck_pedals");
+            folder.createDirectory();
+            folder.getChildFile ("capture-pedals.json").replaceWithText (R"([
+                { "id": "two", "name": "Pedal A", "part": " drive", "controls": [ { "name": "Gain" }, { "name": "High" },
+                                                                                  { "name": "Volume", "fixed": "12" } ] },
+                { "id": "one", "name": "Pedal B", "controls": [ { "name": "Level" } ] },
+                { "id": "three", "name": "Pedal C", "controls": [ { "name": "A" }, { "name": "B" }, { "name": "C" } ] } ])");
+            const auto& pedals = capturePedals (folder);
+            const auto* two = findCapturePedal (folder, "two");
+            check (pedals.size() == 2 && two != nullptr && two->title() == "Pedal A drive"
+                     && two->turned() == StringArray { "Gain", "High" } && two->plan().size() == 11
+                     && pedals[1].turned() == StringArray { "Level" } && pedals[1].plan().size() == 8
+                     && findCapturePedal (folder, "three") == nullptr,
+                   "the capture window reads the player's pedals and their knobs from capture-pedals.json");
+            folder.deleteRecursively();
+        }
+        {
+            // A knob capture names its knobs as on the pedal; a one-knob pedal has a single name
+            const auto demo = File (__FILE__).getParentDirectory().getParentDirectory()
+                                  .getChildFile ("models/Conditional Drive Demo.nam");
+            auto json = JSON::parse (demo);
+            ChainBlock drive (BlockId::dbd);
+            check (drive.getNam().load (demo).isEmpty() && drive.getNam().getControlNames() == StringArray { "Gain", "Tone" },
+                   "a knob capture without names shows Gain and Tone");
+            const auto named = File::getSpecialLocation (File::tempDirectory).getChildFile ("EGHostCheck_named.nam");
+            for (const auto& names : { StringArray { "Gain", "High" }, StringArray { "Volume" } })
+            {
+                json.getProperty ("metadata", var()).getDynamicObject()->setProperty ("neoul_control_names", var (names));
+                named.replaceWithText (JSON::toString (json, true));
+                const auto error = drive.getNam().load (named);
+                check (error.isEmpty() && drive.getNam().getControlNames() == names,
+                       "a knob capture shows the pedal's own knob names (" + names.joinIntoString (", ") + ")", error);
+            }
+            named.deleteFile();
+        }
 
         // NeuralAmpModelerCore's own example models (the repo is found from this source file)
         const auto models = File (__FILE__).getParentDirectory().getParentDirectory()
@@ -5400,7 +5517,8 @@ namespace
                        "switching KOT on with both sides off turns the red side on (not silent)");
             }
 
-            // A preset saved before JRY / KOT existed keeps its order; they go before the amp.
+            // A preset saved before JRY / KOT / OCT existed keeps its order; JRY and KOT go before the amp, OCT right
+            // after STR (where it sits on the board it was added for).
             auto old = rig.capturePreset();
             old.removeChild (old.getChildWithName ("Split"), nullptr);
             old.setProperty ("order", "reverb,gate,compressor,str,kst,dbd,cpd,klt,amp,modulation,delay", nullptr);
@@ -5408,10 +5526,10 @@ namespace
             pumpUntil ([&] { return ! rig.isSwitchingPreset(); }, 3000);
             const auto upgraded = rig.getEngine().getChainOrder();
             const AudioEngine::ChainOrder expected { (int) BlockId::reverb, (int) BlockId::gate, (int) BlockId::compressor, (int) BlockId::str,
-                                                     (int) BlockId::kst, (int) BlockId::dbd, (int) BlockId::cpd, (int) BlockId::klt,
+                                                     (int) BlockId::oct, (int) BlockId::kst, (int) BlockId::dbd, (int) BlockId::cpd, (int) BlockId::klt,
                                                      (int) BlockId::jry, (int) BlockId::kot, AudioEngine::ampUnit,
                                                      (int) BlockId::modulation, (int) BlockId::delay };
-            check (upgraded == expected, "an older preset (11 units) keeps its chain order; the new pedals are placed before the amp");
+            check (upgraded == expected, "an older preset (11 units) keeps its chain order; the new drives go before the amp, OCT after STR");
 
             auto oldStock = rig.capturePreset();
             oldStock.removeChild (oldStock.getChildWithName ("Split"), nullptr);
@@ -5425,7 +5543,7 @@ namespace
             oldStock.setProperty ("version", 4, nullptr);
             rig.applyPreset (oldStock);
             check (pumpUntil ([&] { return ! rig.isSwitchingPreset(); }, 3000)
-                   && rig.getChainOrder()[9] == AudioEngine::ampUnit,
+                   && rig.getChainOrder()[10] == AudioEngine::ampUnit,
                    "explicitly saved chain orders still round-trip");
             presetDir.deleteRecursively();
         }

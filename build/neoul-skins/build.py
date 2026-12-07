@@ -19,7 +19,7 @@ import verify_build as vb
 vb.dest = d
 
 keys = ['gate', 'compressor', 'str', 'kst', 'dbd', 'cpd', 'klt', 'modulation', 'delay', 'reverb',
-        'jry', 'kot', 'amp', 'sai', 'gyeol', 'narae',
+        'jry', 'kot', 'oct', 'amp', 'sai', 'gyeol', 'narae',
         # Slots running something other than their built-in pedal: a NAM capture, any VST3.
         'nam', 'vst']
 inputs = (b / 'neoul-spatial' / 'art' / 'inputs').read_text(encoding='utf-8').split()

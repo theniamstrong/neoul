@@ -27,10 +27,11 @@ enum class BlockId
     delay,
     reverb,
     jry,       // appended: block indices are stable
-    kot
+    kot,
+    oct
 };
 
-constexpr int numBlocks = 12;
+constexpr int numBlocks = 13;
 
 struct BlockInfo
 {

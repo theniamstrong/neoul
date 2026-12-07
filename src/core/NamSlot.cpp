@@ -13,10 +13,12 @@ String NamSlot::load (const File& newFile)
         return "NAM model not found: " + newFile.getFullPathName();
 
     std::string error;
-    auto newModel = NamModel::load (newFile.getFullPathName().toStdString(), error);
+    auto newModel = NamModel::load (std::filesystem::u8path (newFile.getFullPathName().toStdString()), error);
 
     if (newModel == nullptr)
         return "Could not load " + newFile.getFileName() + ": " + String (error);
+    if (newModel->hasDriveControls() && calibration != Calibration::pedal)
+        return "Load this Gain/Tone capture in a pedal slot.";
 
     try
     {
@@ -47,6 +49,10 @@ String NamSlot::load (const File& newFile)
         }
 
         std::swap (model, newModel);
+        conditioned.store (model->hasDriveControls());
+        controlNames.clear();
+        for (const auto& name : model->getControlNames())
+            controlNames.add (String::fromUTF8 (name.c_str()));
         inputGain = in;
         outputGain = out;
         file = newFile;
@@ -67,6 +73,8 @@ void NamSlot::clear()
         std::swap (model, old);
         file = File();
         loaded.store (false);
+        conditioned.store (false);
+        controlNames.clear();
         rateMismatch.store (false);
     }
 }
@@ -126,7 +134,7 @@ void NamSlot::process (float* mono, int numSamples) noexcept
     }
 
     FloatVectorOperations::multiply (scratch.get(), mono, inputGain, numSamples);
-    model->process (scratch.get(), mono, numSamples);
+    model->process (scratch.get(), mono, numSamples, driveGain.load() * 0.1f, driveTone.load() * 0.1f);
     FloatVectorOperations::multiply (mono, outputGain * Decibels::decibelsToGain (trimDb.load()), numSamples);
 }
 

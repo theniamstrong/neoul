@@ -106,6 +106,13 @@ namespace
                 s.knobStyle = PedalSkin::KnobStyle::chickenHead;
                 s.lettering = PedalSkin::Lettering::serif; s.title = "KOT";
                 break;
+
+            case BlockId::oct:
+                s.face = Colour (0xffb3261e); s.text = Colour (0xfff4efe6); s.accent = Colour (0xfff4efe6);
+                s.finish = PedalSkin::Finish::gloss; s.artwork = PedalSkin::Artwork::wave; s.artworkColour = s.accent;
+                s.knobStyle = PedalSkin::KnobStyle::chrome;
+                s.lettering = PedalSkin::Lettering::boldSans; s.title = "OCT";
+                break;
         }
 
         return s;

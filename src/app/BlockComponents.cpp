@@ -27,6 +27,7 @@ Colour Theme::accentFor (BlockId id)
         case BlockId::reverb:     return Colour (0xffc07ae0);
         case BlockId::jry:     return Colour (0xffc9a24a);
         case BlockId::kot: return Colour (0xffa0559a);
+        case BlockId::oct: return Colour (0xffd8423c);
     }
 
     return Colours::grey;
@@ -63,6 +64,7 @@ namespace
             case BlockId::reverb:     return { "mode", "decay", "mix", "predelay", "damping" };
             case BlockId::jry:     return { "volume", "gain", "treble", "bass" };
             case BlockId::kot: return { "redVolume", "redDrive", "redTone", "yellowVolume", "yellowDrive", "yellowTone" };
+            case BlockId::oct: return { "sub", "up", "dry", "tone", "filter" };
         }
 
         return {};
@@ -378,6 +380,22 @@ BlockComponent::BlockComponent (ChainBlock& b, std::array<PluginSlotController*,
         edited();
     };
     addChildComponent (namTrim);
+    for (size_t i = 0; i < namControls.size(); ++i)
+    {
+        auto& slider = namControls[i];
+        addChildComponent (makeSmallLabel (namControlLabels[i], i == 0 ? "GAIN" : "TONE", pedalLook.skin.text));
+        slider.setSliderStyle (Slider::RotaryHorizontalVerticalDrag);
+        slider.setTextBoxStyle (Slider::TextBoxBelow, true, 60, 16);
+        slider.setRange (0, 10, 0.01);
+        slider.setDoubleClickReturnValue (true, 5.0);
+        slider.onValueChange = [this, i] {
+            const auto value = (float) namControls[i].getValue();
+            if (i == 0) block.getNam().setDriveGain (value);
+            else block.getNam().setDriveTone (value);
+            edited();
+        };
+        addChildComponent (slider);
+    }
 
     menuButton.setTooltip (String::fromUTF8 ("소리 원본(내장 / VST3 / NAM 캡처), 트레일, 초기화"));
     detailsButton.setTooltip (String::fromUTF8 ("모든 조절값 보기"));
@@ -697,6 +715,19 @@ void BlockComponent::refresh()
     namTrim.setVisible (namSource);
     namTrimLabel.setVisible (namSource);
     namTrim.setEnabled (block.getNam().isLoaded());
+    const bool withControls = namSource && block.getNam().hasDriveControls();
+    layoutChanged |= namControls[0].isVisible() != withControls;
+    for (size_t i = 0; i < namControls.size(); ++i)
+    {
+        const auto& names = block.getNam().getControlNames();
+        const auto shown = withControls && (i == 0 || names.size() != 1);
+        namControls[i].setVisible (shown);
+        namControlLabels[i].setVisible (shown);
+        if (shown && isPositiveAndBelow ((int) i, names.size()))
+            namControlLabels[i].setText (names[(int) i].toUpperCase(), dontSendNotification);
+        if (withControls && ! namControls[i].isMouseButtonDown())
+            namControls[i].setValue (i == 0 ? block.getNam().getDriveGain() : block.getNam().getDriveTone(), dontSendNotification);
+    }
 
     if (! namTrim.isMouseButtonDown())
         namTrim.setValue (block.getNam().getTrimDb(), dontSendNotification);
@@ -1727,7 +1758,17 @@ void BlockComponent::resized()
 
     if (block.getSource() == ChainBlock::Source::nam)
     {
-        // One level knob: the capture's own settings are fixed
+        if (block.getNam().hasDriveControls())
+        {
+            const auto width = area.getWidth() / 3;
+            for (size_t i = 0; i < namControls.size(); ++i)
+            {
+                auto control = area.removeFromLeft (width);
+                control = control.withSizeKeepingCentre (control.getWidth(), jmin (control.getHeight(), 110));
+                namControlLabels[i].setBounds (control.removeFromTop (14));
+                namControls[i].setBounds (control);
+            }
+        }
         auto r = area.withSizeKeepingCentre (jmin (area.getWidth(), 110), jmin (area.getHeight(), 110));
         namTrimLabel.setBounds (r.removeFromTop (14));
         namTrim.setBounds (r);

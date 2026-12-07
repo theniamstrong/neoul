@@ -1084,25 +1084,26 @@ header.band { flex-wrap: nowrap; min-width: 0; }
     ['reverb','REV',[choices('mode','Mode',['Classic','Cloud','Bloom','Shimmer'],1),param('decay','Decay',0,100,80,'%'),param('mix','Mix',0,100,42,'%'),param('predelay','Pre-delay',0,250,36,'ms'),param('width','Width',0,100,100,'%'),param('modulation','Modulation',0,100,33,'%'),param('bloom','Bloom',0,1200,420,'ms'),param('shimmer','Shimmer',0,100,45,'%'),param('diffusion','Diffusion',0,100,90,'%')]],
     ['jry','JRY',[param('gain','Gain',0,100,35,'%'),param('treble','Treble',0,100,48,'%')]],
     ['kot','KOT',[param('drive','Drive',0,100,30,'%'),param('presence','Presence',0,100,50,'%')]],
+    ['oct','OCT',[param('sub','Sub Octave',0,100,50,'%'),param('up','Octave Up',0,100,0,'%'),param('dry','Dry',0,100,71,'%')]],
     ['amp','Dual Amp',letters.slice(0,2).split('').flatMap((letter,i) => [
       choices(letter.toLowerCase()+'On','Amp '+letter,['Off','On'],1-i),choices(letter.toLowerCase()+'Cab','Cab '+letter,['Off','On'],1),
       param(letter.toLowerCase()+'Level','Level '+letter,-30,12,0,'dB'),param(letter.toLowerCase()+'Pan','Pan '+letter,-100,100,0,'%')
     ])]
   ].map(([kind,name,parameters],id) => ({id,kind,name,parameters,
     primary:parameters.slice(0,kind==='reverb'?4:5).map(p=>p.id),switches:[],
-    on:[0,1,8,9,12].includes(id),
+    on:[0,1,8,9,13].includes(id),
     source:0,lane:'',models:models[kind]??[],plugins:[],trails:kind==='delay'||kind==='reverb',
     amps:kind==='amp'?[{on:true},{on:false}]:null}));
   const previewSongs = new Map([['Opening',previewPresetNames.slice(0,4)],['Encore',previewPresetNames.slice(4)]]);
   const previewSetlists = new Map([['공연',['Opening','Encore']]]);
-  const previewOrder = [0,1,2,3,4,5,6,10,11,7,8,9,12];
+  const previewOrder = [0,1,2,12,3,4,5,6,10,11,7,8,9,13];
   const previewKeySystem = [['escape','패닉 · 모든 소리 끊기'],['F11','전체 화면'],['ctrl + S','프리셋 저장'],['cursor left','이전 프리셋'],
     ['cursor right','다음 프리셋'],['[','이전 뱅크 · 곡'],[']','다음 뱅크 · 곡'],...[...'ABCDEFGH'].map((letter,i)=>[String(i+1),'장면 '+letter]),
     ['M','뮤트'],['U','튜너'],['H','탭 템포'],['J','클릭(메트로놈) 켜기 · 끄기'],['L','루퍼 녹음 · 재생'],['K','루퍼 정지']]
     .map(([key,label])=>({key,label}));
   const previewKeyDefaults = {'toggleBlock:compressor':'Q','toggleBlock:kst':'W','toggleBlock:delay':'E','toggleBlock:reverb':'R',
     'toggleBlock:modulation':'T','toggleBlock:str':'A','toggleBlock:dbd':'S','toggleBlock:cpd':'D','toggleBlock:klt':'F',
-    'toggleBlock:gate':'G','toggleBlock:jry':'Y','toggleBlock:kot':'I',toggleAmpA:'B',toggleAmpB:'N'};
+    'toggleBlock:gate':'G','toggleBlock:jry':'Y','toggleBlock:kot':'I','toggleBlock:oct':'O',toggleAmpA:'B',toggleAmpB:'N'};
   let state = backend ? null : {
     units:previewOrder.map(i=>previewUnits[i]),scenes:[...letters].map((letter,i)=>['Clean','Crunch','Ambient','Lead'][i]??'Scene '+letter),
     sceneColours:previewSceneColours,scene:0,
@@ -1331,7 +1332,7 @@ header.band { flex-wrap: nowrap; min-width: 0; }
       than its built-in pedal wears that source's skin (user, 2026-12-05): a plug-in given a look of its own in the
       settings file (state.pluginLooks: its skin, short label and whether the skin is light) wears that, any other
       plug-in one shared skin, every NAM capture another; the block names what is loaded under the pedal. */
-  const skinKeys = ['gate','compressor','str','kst','dbd','cpd','klt','modulation','delay','reverb','jry','kot'];
+  const skinKeys = ['gate','compressor','str','kst','dbd','cpd','klt','modulation','delay','reverb','jry','kot','oct'];
   /** The public edition (state.edition 'public') has no classic screen and shows the usage guide at the first start. */
   const publicEdition = () => state?.edition==='public';
   const pluginLooks = () => state?.pluginLooks ?? [];
@@ -1461,7 +1462,7 @@ header.band { flex-wrap: nowrap; min-width: 0; }
   const previewLayouts=new Map();
   const sceneActions=[...letters].map(letter=>'selectScene:'+letter);
   const stompActions=['gate','compressor','str','kst','klt','modulation','delay','reverb',
-    'dbd','cpd','jry','kot'].map(kind=>'toggleBlock:'+kind).concat('toggleAmp','toggleAmpA','toggleAmpB');
+    'dbd','cpd','jry','kot','oct'].map(kind=>'toggleBlock:'+kind).concat('toggleAmp','toggleAmpA','toggleAmpB');
   const defaultPerformanceActions=mode=>[
     sceneActions.slice(0,bankSize),stompActions,[...sceneActions.slice(0,4),...stompActions.slice(3,4),...stompActions.slice(5,8)]
   ][mode];

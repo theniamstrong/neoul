@@ -203,7 +203,7 @@ private:
         else
         {
             for (const auto block : { B::gate, B::compressor, B::str, B::kst, B::klt, B::modulation, B::delay, B::reverb,
-                                      B::dbd, B::cpd, B::jry, B::kot })
+                                      B::dbd, B::cpd, B::jry, B::kot, B::oct })
                 actions.push_back ({ T::toggleBlock, (int) block });
             actions.push_back ({ T::toggleAmp });
             actions.push_back ({ T::toggleAmpChannel, 0 });

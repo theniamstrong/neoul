@@ -964,6 +964,194 @@ namespace
 
         std::array<State, 2> state;
     };
+
+    //==========================================================================
+    /** OCT: a polyphonic octave generator with a three-voice mixer: one octave down, the dry signal and
+        one octave up, each with its own volume. Tone works as the Filter mode says: a resonant low pass or high
+        pass on the two octave voices, or a tilt of all three (flat in the middle).
+
+        The octaves come from a delay line read at half and at double speed through two crossfaded windows (a
+        time-domain pitch shifter), so a chord shifts as a whole. Each window restarts where its signal lines up
+        with the other window's (the best match within 10 ms), otherwise the two would partly cancel. The down
+        voice lags about 25 ms on average, the up voice about 10 ms. The voices are made from the sum of both
+        channels and added to each. */
+    class OctavePedal final : public BuiltInEffect
+    {
+    public:
+        enum { sub, up, dry, tone, filter };
+        enum { lowPass, highPass, tilt };
+
+        using BuiltInEffect::BuiltInEffect;
+
+        void prepare (double sampleRate, int) override
+        {
+            rate = sampleRate;
+            downWindow = (float) (0.040 * rate);
+            upWindow = (float) (0.012 * rate);
+            search = (int) (0.010 * rate);
+            history.assign ((size_t) nextPowerOfTwo ((int) downWindow + search + matchLength + 8), 0.0f);
+            mask = (int) history.size() - 1;
+            for (auto* g : { &subGain, &upGain, &dryGain })
+                g->reset (rate, 0.03);
+            reset();
+        }
+
+        void reset() override
+        {
+            std::fill (history.begin(), history.end(), 0.0f);
+            write = 0;
+            downVoice = upVoice = Voice {};
+            octaveFilter.reset();
+            for (auto& f : tiltFilters) f.reset();
+            cached.fill (-1.0f);
+            snap = true;
+        }
+
+        void presetRestored() noexcept override { snap = true; }
+
+        void process (AudioBuffer<float>& buffer, int numSamples) noexcept override
+        {
+            const auto channels = jmin (2, buffer.getNumChannels());
+            if (channels == 0 || numSamples <= 0 || history.empty())
+                return;
+
+            updateControls();
+            const auto mode = (int) cached[filter];
+            auto* left = buffer.getWritePointer (0);
+            auto* right = channels > 1 ? buffer.getWritePointer (1) : nullptr;
+
+            for (int i = 0; i < numSamples; ++i)
+            {
+                history[(size_t) (write & mask)] = right != nullptr ? 0.5f * (left[i] + right[i]) : left[i];
+                auto octave = subGain.getNextValue() * shifted (downVoice, downWindow, 0.5f / downWindow, true)
+                            + upGain.getNextValue() * shifted (upVoice, upWindow, 1.0f / upWindow, false);
+                if (mode != tilt)
+                    octave = octaveFilter.process (octave);
+                const auto d = dryGain.getNextValue();
+                left[i] = d * left[i] + octave;
+                if (right != nullptr)
+                    right[i] = d * right[i] + octave;
+                if (mode == tilt)
+                {
+                    left[i] = tiltFilters[1].process (tiltFilters[0].process (left[i]));
+                    if (right != nullptr)
+                        right[i] = tiltFilters[3].process (tiltFilters[2].process (right[i]));
+                }
+                ++write;
+            }
+        }
+
+    private:
+        struct Voice
+        {
+            std::array<float, 2> phase { 0.0f, 0.5f };
+            std::array<int, 2> offset {};
+        };
+
+        /** Two read taps half a window apart, each faded in and out with sin^2 so the jumps at the window ends are
+            silent. Down: the delay grows from 0 to the window (half speed); up: it shrinks from the window to 0. */
+        float shifted (Voice& v, float window, float step, bool down) noexcept
+        {
+            float sum = 0.0f;
+            for (size_t k = 0; k < 2; ++k)
+            {
+                const auto p = v.phase[k];
+                const auto weight = std::sin (MathConstants<float>::pi * p);
+                sum += weight * weight * read ((down ? p : 1.0f - p) * window + (float) v.offset[k]);
+                v.phase[k] += step;
+                if (v.phase[k] >= 1.0f)
+                {
+                    v.phase[k] -= 1.0f;
+                    const auto other = 1 - k;
+                    const auto otherDelay = (int) ((down ? v.phase[other] : 1.0f - v.phase[other]) * window) + v.offset[other];
+                    v.offset[k] = bestOffset (otherDelay, down ? 0 : (int) window);
+                }
+            }
+            return sum;
+        }
+
+        /** The extra delay (0 .. 10 ms) at which a restarting window's recent signal best matches the other window's. */
+        int bestOffset (int otherDelay, int baseDelay) const noexcept
+        {
+            auto best = -std::numeric_limits<float>::max();
+            int chosen = 0;
+            for (int o = 0; o < search; ++o)
+            {
+                float c = 0.0f;
+                for (int j = 0; j < matchLength; ++j)
+                    c += history[(size_t) ((write - otherDelay - j) & mask)] * history[(size_t) ((write - baseDelay - o - j) & mask)];
+                if (c > best) { best = c; chosen = o; }
+            }
+            return chosen;
+        }
+
+        float read (float delay) const noexcept
+        {
+            const auto position = (float) write - delay;
+            const auto base = (int) std::floor (position);
+            const auto frac = position - (float) base;
+            const auto a = history[(size_t) (base & mask)];
+            const auto b = history[(size_t) ((base + 1) & mask)];
+            return a + frac * (b - a);
+        }
+
+        // A volume knob: 0 is silent, 71 % unity, 100 % +6 dB
+        static float volume (float percent) noexcept { const auto x = percent / 100.0f; return 2.0f * x * x; }
+
+        void updateControls() noexcept
+        {
+            bool filtersChanged = false;
+            for (int i = 0; i < (int) cached.size(); ++i)
+            {
+                const auto value = params.get (i);
+                if (value == cached[(size_t) i])
+                    continue;
+                cached[(size_t) i] = value;
+                filtersChanged |= i == tone || i == filter;
+            }
+
+            subGain.setTargetValue (volume (cached[sub]));
+            upGain.setTargetValue (volume (cached[up]));
+            dryGain.setTargetValue (volume (cached[dry]));
+            if (snap)
+            {
+                for (auto* g : { &subGain, &upGain, &dryGain })
+                    g->setCurrentAndTargetValue (g->getTargetValue());
+                snap = false;
+            }
+
+            if (! filtersChanged)
+                return;
+            const auto t = cached[tone];
+            switch ((int) cached[filter])
+            {
+                case lowPass:  octaveFilter.lowPass (rate, percentToFrequency (t, 150.0f, 10000.0f), 1.8); break;
+                case highPass: octaveFilter.highPass (rate, percentToFrequency (t, 40.0f, 3000.0f), 1.8); break;
+                default:
+                {
+                    const auto tiltDb = (t - 50.0f) * (8.0f / 50.0f);
+                    for (size_t ch = 0; ch < 2; ++ch)
+                    {
+                        tiltFilters[2 * ch].lowShelf (rate, 700.0, -tiltDb);
+                        tiltFilters[2 * ch + 1].highShelf (rate, 1400.0, tiltDb);
+                    }
+                }
+            }
+        }
+
+        double rate = 48000.0;
+        static constexpr int matchLength = 256;
+        float downWindow = 1920.0f, upWindow = 576.0f;
+        int search = 480;
+        Voice downVoice, upVoice;
+        std::vector<float> history;
+        int mask = 0, write = 0;
+        Biquad octaveFilter;
+        std::array<Biquad, 4> tiltFilters;
+        std::array<float, 5> cached {};
+        SmoothedValue<float> subGain, upGain, dryGain;
+        bool snap = true;
+    };
 }
 
 //==============================================================================
@@ -1038,6 +1226,14 @@ std::vector<ParameterSpec> createPedalParameterSpecs (BlockId id)
                      ParameterSpec::choice ("yellowMode", "Yellow Mode (DIP)", modes, 1) };
         }
 
+        // OCT: the three volumes, as on the pedal (71 % = unity), Tone and the Filter button's three modes
+        case BlockId::oct:
+            return { { "sub",  "Sub Octave", 0.0f, 100.0f, 50.0f, "%" },
+                     { "up",   "Octave Up",  0.0f, 100.0f,  0.0f, "%" },
+                     { "dry",  "Dry",        0.0f, 100.0f, 71.0f, "%" },
+                     { "tone", "Tone",       0.0f, 100.0f, 50.0f, "%" },
+                     ParameterSpec::choice ("filter", "Filter", { "Low Pass", "High Pass", "Tone" }, 2) };
+
         case BlockId::klt:
             return { ParameterSpec::choice ("mode", "Mode", { "Overdrive", "Fuzz" }),
                      { "gain",  "Gain",    0.0f, 100.0f, 60.0f, "%" },
@@ -1056,6 +1252,7 @@ std::unique_ptr<BuiltInEffect> createPedalEffect (BlockId id, const BlockParamet
     {
         case BlockId::compressor: return std::make_unique<CompressorPedal> (params);
         case BlockId::str:        return std::make_unique<EdgePreampPedal> (params);
+        case BlockId::oct:        return std::make_unique<OctavePedal> (params);
         case BlockId::kst:        return std::make_unique<ClearDrivePedal> (params);
         case BlockId::dbd:        return std::make_unique<AmpDrivePedal> (params);
         case BlockId::cpd:        return std::make_unique<ConsoleDrivePedal> (params);

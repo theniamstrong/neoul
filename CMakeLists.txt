@@ -177,6 +177,15 @@ target_sources(EGEngine PRIVATE
     src/app/StageView.cpp
     src/app/CaptureComponent.cpp)
 
+add_custom_target(EGDriveCaptureTrainer
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:EGEngine>/conditional_drive"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/conditional_drive/train.py"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/conditional_drive/run_session.py"
+        "$<TARGET_FILE_DIR:EGEngine>/conditional_drive"
+    VERBATIM)
+add_dependencies(EGEngine EGDriveCaptureTrainer)
+
 if(EG_NATIVE_WEBVIEW)
     target_compile_definitions(EGEngine PRIVATE JUCE_WEB_BROWSER=1 JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
 endif()

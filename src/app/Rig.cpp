@@ -781,9 +781,15 @@ void Rig::applyNow (const ValueTree& preset)
             if (const auto unit = unitFromKey (key); unit >= 0 && std::find (units.begin(), units.end(), unit) == units.end())
                 units.push_back (unit);
 
+        // OCT sits right after STR on the board it was added for.
         for (const auto unit : AudioEngine::defaultChainOrder())
             if (std::find (units.begin(), units.end(), unit) == units.end())
-                units.insert (std::find (units.begin(), units.end(), AudioEngine::ampUnit), unit);
+            {
+                const auto str = std::find (units.begin(), units.end(), (int) BlockId::str);
+                units.insert (unit == (int) BlockId::oct && str != units.end() ? str + 1
+                                                                               : std::find (units.begin(), units.end(), AudioEngine::ampUnit),
+                              unit);
+            }
 
         AudioEngine::ChainOrder parsed {};
 

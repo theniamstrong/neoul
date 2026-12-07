@@ -61,6 +61,7 @@ public:
     //== Message thread ==============================================================
     /** Reads a mono WAV into memory. Refused while a capture runs. Empty string, or the error. */
     juce::String loadInput (const juce::File&);
+    void clearInput();
     /** For tests and other sources: uses these samples as the test signal. */
     juce::String setInput (std::vector<float> samples, double sampleRate, const juce::File& source = {});
 
@@ -109,6 +110,7 @@ public:
 
     /** A 1 kHz sine at `levelDb` peak, with 10 ms fades. */
     static std::vector<float> makeSine (double sampleRate, double seconds, float levelDb, double frequency = 1000.0);
+    static std::vector<float> makeDriveInput();
     /** Peak dBFS of the 1 kHz send tone. Returns -150 when it does not dominate the return. */
     static float sineLevelDb (const std::vector<float>& recording, double sampleRate);
     static float peakDb (const std::vector<float>&);

@@ -24,7 +24,7 @@ namespace
 AudioEngine::ChainOrder AudioEngine::defaultChainOrder()
 {
     using B = BlockId;
-    return { (int) B::gate, (int) B::compressor, (int) B::str, (int) B::kst, (int) B::dbd,
+    return { (int) B::gate, (int) B::compressor, (int) B::str, (int) B::oct, (int) B::kst, (int) B::dbd,
              (int) B::cpd, (int) B::klt, (int) B::jry, (int) B::kot,
              (int) B::modulation, (int) B::delay, (int) B::reverb, ampUnit };
 }

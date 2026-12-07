@@ -269,6 +269,7 @@ MainComponent::MainComponent (ApplicationProperties& props, bool openAudioDevice
 
 MainComponent::~MainComponent()
 {
+    captureWindow.deleteAndZero();   // it uses the audio device and the engine, which go away below
 #if EG_WITH_TRAINER
     trainerWindow.reset();
 #endif
@@ -784,6 +785,11 @@ void MainComponent::showTrainer()
 
 void MainComponent::showCapture()
 {
+    if (captureWindow != nullptr)
+    {
+        captureWindow->toFront (true);
+        return;
+    }
     if (rig.getEngine().getInputRecorder().isRecording())
     {
         setStatus ("Stop Rec DI before a capture.");
@@ -797,7 +803,13 @@ void MainComponent::showCapture()
     o.escapeKeyTriggersCloseButton = false;   // closing ends a running take
     o.useNativeTitleBar = true;
     o.resizable = true;
-    o.launchAsync();
+    captureWindow = o.launchAsync();
+}
+
+Component* MainComponent::openCaptureWindow()
+{
+    showCapture();
+    return captureWindow != nullptr ? captureWindow->getContentComponent() : nullptr;
 }
 
 void MainComponent::showShortcuts()

@@ -184,6 +184,11 @@ ValueTree ChainBlock::toValueTree() const
         tree.setProperty ("nam", nam.getFile().getFullPathName(), nullptr);
 
     tree.setProperty ("namTrim", nam.getTrimDb(), nullptr);
+    if (nam.hasDriveControls())
+    {
+        tree.setProperty ("namGain", nam.getDriveGain(), nullptr);
+        tree.setProperty ("namTone", nam.getDriveTone(), nullptr);
+    }
     tree.appendChild (parameters.toValueTree(), nullptr);
 
     for (const auto& k : pluginKnobs)
@@ -245,6 +250,8 @@ void ChainBlock::fromValueTree (const ValueTree& tree, StringArray* problems)
     }
 
     nam.setTrimDb (jlimit (minNamTrimDb, maxNamTrimDb, (float) tree.getProperty ("namTrim", 0.0f)));
+    nam.setDriveGain (tree.getProperty ("namGain", 5.0f));
+    nam.setDriveTone (tree.getProperty ("namTone", 5.0f));
 
     const auto params = restoredSpatialParameters (id, tree.getChildWithName ("Params"));
     if (const auto selector = parameters.indexOf ("engineModel"); selector >= 0)

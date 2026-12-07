@@ -4,6 +4,8 @@
 #include "NAM/get_dsp.h"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <vector>
 
 namespace eg
@@ -16,6 +18,10 @@ struct NamModel::Impl
     // Pointer tables and spare output channels, sized in reset() so process() never allocates.
     std::vector<NAM_SAMPLE*> inputs, outputs;
     std::vector<std::vector<NAM_SAMPLE>> spareOutputs;
+    std::array<std::vector<NAM_SAMPLE>, 2> controls;
+    std::array<float, 2> previous {};
+    float slew = 1.0f;
+    bool firstBlock = true;
 };
 
 NamModel::NamModel() : impl (std::make_unique<Impl>()) {}
@@ -44,6 +50,22 @@ std::unique_ptr<NamModel> NamModel::load (const std::filesystem::path& file, std
         }
 
         std::unique_ptr<NamModel> model (new NamModel());
+        if (data.metadata.contains ("neoul_controls"))
+        {
+            if (data.metadata["neoul_controls"] != nlohmann::json::array ({ "gain", "tone" })
+                || dsp->NumInputChannels() != 3 || dsp->NumOutputChannels() != 1)
+            {
+                error = "unsupported capture control layout";
+                return {};
+            }
+            model->conditioned = true;
+            // The pedal's own names for the two knobs; one name: the pedal has a single knob
+            model->controlNames = { "Gain", "Tone" };
+            if (const auto& names = data.metadata.value ("neoul_control_names", nlohmann::json());
+                names.is_array() && (names.size() == 1 || names.size() == 2)
+                && std::all_of (names.begin(), names.end(), [] (const auto& n) { return n.is_string(); }))
+                model->controlNames = names.get<std::vector<std::string>>();
+        }
         model->impl->dsp = std::move (dsp);
         model->impl->dsp->SetPrewarmOnReset (true);
         model->architecture = data.architecture;
@@ -69,6 +91,13 @@ void NamModel::reset (double sampleRate, int maximumBlockSize)
 
     impl->inputs.assign ((size_t) dsp.NumInputChannels(), nullptr);
     impl->outputs.assign ((size_t) dsp.NumOutputChannels(), nullptr);
+    if (conditioned)
+    {
+        for (auto& control : impl->controls)
+            control.resize ((size_t) maximumBlockSize);
+        impl->firstBlock = true;
+        impl->slew = (float) -std::expm1 (-1.0 / (0.004 * sampleRate));
+    }
     impl->spareOutputs.assign ((size_t) std::max (0, dsp.NumOutputChannels() - 1),
                                std::vector<NAM_SAMPLE> ((size_t) maximumBlockSize));
 
@@ -76,11 +105,28 @@ void NamModel::reset (double sampleRate, int maximumBlockSize)
         impl->outputs[i] = impl->spareOutputs[i - 1].data();
 }
 
-void NamModel::process (const float* input, float* output, int numSamples) noexcept
+void NamModel::process (const float* input, float* output, int numSamples, float gain, float tone) noexcept
 {
-    // Every model input gets the (mono) guitar; only the first output is used.
+    // Untagged multi-input captures retain their original mono guitar routing.
     for (auto& in : impl->inputs)
         in = const_cast<float*> (input);
+    if (conditioned)
+    {
+        const std::array<float, 2> target { gain, tone };
+        for (size_t k = 0; k < target.size(); ++k)
+        {
+            auto value = impl->firstBlock ? target[k] : impl->previous[k];
+            auto* control = impl->controls[k].data();
+            for (int i = 0; i < numSamples; ++i)
+            {
+                value += impl->slew * (target[k] - value);
+                control[i] = value;
+            }
+            impl->previous[k] = value;
+            impl->inputs[k + 1] = control;
+        }
+        impl->firstBlock = false;
+    }
 
     impl->outputs[0] = output;
     impl->dsp->process (impl->inputs.data(), impl->outputs.data(), numSamples);
