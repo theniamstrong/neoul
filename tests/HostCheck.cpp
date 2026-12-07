@@ -4384,6 +4384,23 @@ namespace
                      && narrow->plan()[9] == "g4_t2.5" && narrow->plan()[10] == "g8_t7.5" && two->plan()[3] == "g5_t10",
                    "a knob that is silent at its left end is recorded from the position that sounds (range min 20 %)",
                    narrow != nullptr ? narrow->plan().joinIntoString (" ") : String());
+            // A take with no signal at the start of a knob's range: that knob starts 20 points higher, the plan follows
+            {
+                auto pedal = *two;
+                const auto starts = pedal.raisedStarts (pedal.plan()[0]);          // g0_t0: Gain and High at the start
+                const auto middle = pedal.raisedStarts (pedal.plan()[1]);          // g0_t5: only Gain at the start
+                check (starts.size() == 2 && starts[0].first == "Gain" && starts[0].second == 20.0 && starts[1].first == "High"
+                         && middle.size() == 1 && middle[0].first == "Gain" && pedal.raisedStarts (pedal.plan()[4]).empty(),
+                       "a take without signal offers to raise the knobs that stand at the start of their range");
+                pedal.setMinPercent ("Gain", 20.0);
+                const auto raised = pedal.plan();
+                auto reopened = *two;
+                reopened.applyRanges (JSON::parse (R"([ { "name": "Gain", "min": 20, "max": 100 }, { "name": "High", "min": 0, "max": 100 } ])"));
+                check (raised[0] == "g2_t0" && raised[3] == "g6_t10" && raised == reopened.plan()
+                         && pedal.raisedStarts ("g8_t0").empty() == false && pedal.raisedStarts (raised[0])[0].second == 40.0,
+                       "a raised start gives a new plan, which a reopened session rebuilds from its saved ranges",
+                       raised.joinIntoString (" "));
+            }
             check (pedals.size() == 3 && two != nullptr && two->title() == "Pedal A drive"
                      && two->turned() == StringArray { "Gain", "High" } && two->plan().size() == 11
                      && pedals[1].turned() == StringArray { "Level" } && pedals[1].plan().size() == 8 && pedals[1].plan()[1] == "g2_t5"

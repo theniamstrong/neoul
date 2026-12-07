@@ -66,7 +66,11 @@ private:
     void updateButtons();
     void setVerdict (const juce::String&, juce::Colour);
     void layoutGuided (juce::Rectangle<int>);
-    void adoptPedal (const CapturePedal*, const juce::String& title);
+    /** Starts the session of a pedal. sessionRanges (an array of { name, min, max }) are the recorded ranges of a
+        session being reopened; without it, the pedal's own list entry and the ranges this PC has raised before. */
+    void adoptPedal (const CapturePedal*, const juce::String& title, const juce::var& sessionRanges = {});
+    void offerRaise (juce::String& text);
+    void raiseStart();
     juce::String driveHint (int step) const;
     juce::String knobSetting (int step) const;
     juce::File modelFile() const;
@@ -117,10 +121,19 @@ private:
     bool laidOutGuided = false;
 
     // The session's pedal (nullptr for a session from before the pedal list), its positions and turned knobs
-    const CapturePedal* sessionPedal = nullptr;
+    CapturePedal activePedal;   // a copy of the list entry: its recorded ranges can be raised during the session
+    const CapturePedal* sessionPedal = nullptr;   // &activePedal, or nullptr for a session from before the pedal list
     juce::String pedalTitle, modelName;
     juce::StringArray drivePlan, driveHoldout, controlNames;
     juce::ComboBox pedalBox;
+
+    // A take refused for differing from the first one: what the restore button puts back
+    juce::TextButton restoreButton;
+    // A take with no signal at a knob's left end: raise that knob's first position (only before any take is kept)
+    juce::TextButton raiseButton;
+    std::vector<std::pair<juce::String, double>> raiseTargets;
+    juce::String restoreOutput, restoreReturn;
+    float restoreLevel = 0.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CaptureComponent)
 };

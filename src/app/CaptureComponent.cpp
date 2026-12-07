@@ -101,6 +101,8 @@ namespace
         return {};
     }
 
+    String rangeKey (const CapturePedal& pedal, const String& knob) { return "captureMin|" + pedal.id + "|" + knob; }
+
     StringArray splitSeries (const String& text)
     {
         StringArray items;
@@ -191,6 +193,25 @@ CaptureComponent::CaptureComponent (AudioDeviceManager& dm, AudioEngine& e, Prop
     sendButton.setButtonText (ko ("송출 재기"));
     cancelButton.setButtonText (ko ("취소"));
     folderButton.setButtonText (ko ("폴더 열기"));
+    addChildComponent (raiseButton);
+    raiseButton.onClick = [this] { raiseStart(); };
+    restoreButton.setButtonText (ko ("첫 설정으로 복원"));
+    addChildComponent (restoreButton);
+    restoreButton.onClick = [this]
+    {
+        const auto select = [] (ComboBox& box, const String& text)
+        {
+            for (int i = 0; i < box.getNumItems(); ++i)
+                if (box.getItemText (i) == text)
+                    return box.setSelectedItemIndex (i, sendNotification);
+        };
+        select (outputBox, restoreOutput);
+        select (returnBox, restoreReturn);
+        levelSlider.setValue (restoreLevel, sendNotification);
+        restoreButton.setVisible (false);
+        setVerdict (ko ("테스트 출력 · 리턴 입력 · 테스트 레벨을 첫 녹음 값으로 되돌렸습니다 · 녹음을 누르세요"), Theme::ok);
+        resultText.clear();
+    };
     chooseButton.setButtonText (ko ("고르기…"));
     verdict.setFont (FontOptions (17.0f, Font::bold));
     verdict.setJustificationType (Justification::centredLeft);
@@ -437,6 +458,18 @@ bool CaptureComponent::saveDriveSession (const StringArray& takes)
                 fixed->setProperty (c.name, c.fixed);
         data->setProperty ("fixed", var (fixed));
     }
+    Array<var> ranges;
+    if (sessionPedal != nullptr)
+        for (const auto& c : sessionPedal->controls)
+            if (c.fixed.isEmpty())
+            {
+                auto* r = new DynamicObject;
+                r->setProperty ("name", c.name);
+                r->setProperty ("min", c.minPercent);
+                r->setProperty ("max", c.maxPercent);
+                ranges.add (var (r));
+            }
+    data->setProperty ("ranges", var (ranges));
     data->setProperty ("controls", var (controlNames));
     data->setProperty ("model", modelName);
     data->setProperty ("settings", var (drivePlan));
@@ -445,9 +478,23 @@ bool CaptureComponent::saveDriveSession (const StringArray& takes)
     return driveFolder.getChildFile ("session.json").replaceWithText (JSON::toString (manifest));
 }
 
-void CaptureComponent::adoptPedal (const CapturePedal* pedal, const String& title)
+void CaptureComponent::adoptPedal (const CapturePedal* pedal, const String& title, const var& sessionRanges)
 {
-    sessionPedal = pedal;
+    if (pedal != nullptr)
+    {
+        activePedal = *pedal;
+        sessionPedal = &activePedal;
+        if (sessionRanges.isArray())
+            activePedal.applyRanges (sessionRanges);
+        else
+            for (auto& c : activePedal.controls)
+                if (c.fixed.isEmpty() && settings.containsKey (rangeKey (activePedal, c.name)))
+                    c.minPercent = jlimit (0.0, 80.0, settings.getDoubleValue (rangeKey (activePedal, c.name)));
+    }
+    else
+        sessionPedal = nullptr;
+
+    pedal = sessionPedal;
     pedalTitle = pedal != nullptr ? pedal->title() : title;
     drivePlan = pedal != nullptr ? pedal->plan() : legacyPlan;
     driveHoldout = pedal != nullptr ? pedal->holdout() : legacyHoldout;
@@ -463,7 +510,15 @@ bool CaptureComponent::openDriveSession (const File& folder)
     const auto plan = data.getProperty ("settings", var());
     const auto name = data.getProperty ("pedal", "").toString();
     const auto* pedal = findCapturePedal (dataFolder(), data.getProperty ("pedalId", "").toString());
-    const auto expected = pedal != nullptr ? pedal->plan() : legacyPlan;
+    const auto savedRanges = data.getProperty ("ranges", var());
+    const auto ranges = savedRanges.isArray() ? savedRanges : var (Array<var>());   // an older session: the full travel
+    CapturePedal candidate;
+    if (pedal != nullptr)
+    {
+        candidate = *pedal;
+        candidate.applyRanges (ranges);
+    }
+    const auto expected = pedal != nullptr ? candidate.plan() : legacyPlan;
     const auto input = folder.getChildFile ("input.wav");
     if (name.isEmpty() || ! list.isArray() || list.size() > expected.size() || ! plan.equalsWithSameType (var (expected))
         || ! input.existsAsFile())
@@ -477,7 +532,7 @@ bool CaptureComponent::openDriveSession (const File& folder)
         return false;
     }
     driveFolder = folder;
-    adoptPedal (pedal, name);
+    adoptPedal (pedal, name, ranges);
     if (const auto saved = data.getProperty ("model", "").toString(); saved.isNotEmpty())
         modelName = saved;
     lastTrainingLog = {};
@@ -519,6 +574,67 @@ void CaptureComponent::showDriveStep()
     settingBox.setSelectedItemIndex (accepted.size() < drivePlan.size() ? accepted.size() : -1, dontSendNotification);
     settingHint.setText (driveHint (accepted.size()), dontSendNotification);
     updateButtons();
+}
+
+/** A take without signal at the first position of a knob that is at its left end: many knobs (a volume, a boost) are
+    silent there. Offer to start those knobs 20 points higher, as long as no take is kept (the positions of the kept
+    takes would no longer be the plan's). The raise is remembered on this PC for the next session of the pedal. */
+void CaptureComponent::offerRaise (String& text)
+{
+    raiseTargets.clear();
+    if (sessionPedal == nullptr || ! isPositiveAndBelow (takeSettingIndex, drivePlan.size()))
+        return;
+
+    if (! accepted.isEmpty())
+    {
+        text << ko ("\n이미 녹음을 마친 위치가 있어 범위를 바꿀 수 없습니다. 케이블 · 페달 전원 · 스위치를 확인하고 같은 위치를 다시 녹음하세요. "
+                    "범위가 문제라면 '세션 나가기'로 나가 같은 페달을 새로 시작한 뒤 올리세요.");
+        return;
+    }
+
+    raiseTargets = sessionPedal->raisedStarts (drivePlan[takeSettingIndex]);
+    StringArray names;
+    for (const auto& [knob, newMin] : raiseTargets)
+        names.add (knob + " " + String (roundToInt (newMin)) + "%");
+
+    if (raiseTargets.empty())
+    {
+        text << ko ("\n이 위치는 노브가 맨 왼쪽이 아닌데도 소리가 없습니다. 케이블 · 페달 전원 · 스위치를 확인하세요.");
+        return;
+    }
+
+    raiseButton.setButtonText (ko ("시작 위치 올리기 (+20%)"));
+    raiseButton.setVisible (true);
+    restoreButton.setVisible (false);
+    text << ko ("\n노브가 맨 왼쪽 끝에서 소리가 꺼지는 페달이면 '시작 위치 올리기'를 누르세요. ") << names.joinIntoString (", ")
+         << ko ("부터 녹음하도록 위치를 다시 정합니다. 케이블 · 전원 · 스위치 문제라면 그것부터 확인하세요.");
+}
+
+void CaptureComponent::raiseStart()
+{
+    if (sessionPedal == nullptr || driveFolder == File() || ! accepted.isEmpty() || raiseTargets.empty())
+        return;
+
+    StringArray names;
+    for (const auto& [knob, newMin] : raiseTargets)
+    {
+        activePedal.setMinPercent (knob, newMin);
+        settings.setValue (rangeKey (activePedal, knob), newMin);
+        names.add (knob + " " + String (roundToInt (newMin)) + "%");
+    }
+
+    drivePlan = activePedal.plan();
+    driveHoldout = activePedal.holdout();
+    saveDriveSession ({});
+    settingBox.clear (dontSendNotification);
+    for (int i = 0; i < drivePlan.size(); ++i)
+        settingBox.addItem (drivePlan[i], i + 1);
+    raiseTargets.clear();
+    raiseButton.setVisible (false);
+    showDriveStep();
+    setVerdict (ko ("위치를 다시 정했습니다 · ") + names.joinIntoString (", ") + ko ("부터 · 노브를 맞추고 녹음을 누르세요"), Theme::ok);
+    resultText.setText (ko ("이 PC는 다음에 이 페달을 시작할 때도 같은 위치부터 녹음합니다. 그래도 소리가 없으면 한 번 더 올릴 수 있습니다."));
+    repaint();
 }
 
 void CaptureComponent::toggleDriveSession()
@@ -782,13 +898,40 @@ void CaptureComponent::startCapture()
 
     if (driveFolder != File() && ! accepted.isEmpty())
     {
+        // Every take of one model must have been made the same way: say which setting differs, and offer to put back
+        // what the app can (the two channels and the test level; the audio device is changed in the audio settings)
         const auto first = JSON::parse (driveFolder.getChildFile (accepted[0]).getChildFile ("capture.json"));
-        if (first.getProperty ("device", "").toString() != takeDevice
-            || first.getProperty ("testOutput", "").toString() != outputBox.getText()
-            || first.getProperty ("returnInput", "").toString() != returnBox.getText()
-            || (float) first.getProperty ("testLevelDb", -100.0) != s.levelDb)
-            return resultText.setText (String::fromUTF8 ("첫 녹음과 오디오 장치·채널·테스트 레벨이 다릅니다. 첫 설정으로 복원하세요."));
+        const auto firstDevice = first.getProperty ("device", "").toString();
+        const auto firstOutput = first.getProperty ("testOutput", "").toString();
+        const auto firstReturn = first.getProperty ("returnInput", "").toString();
+        const auto firstLevel = (float) first.getProperty ("testLevelDb", -100.0);
+        StringArray different;
+        if (firstDevice != takeDevice)
+            different.add (ko ("오디오 장치: 첫 녹음 ") + firstDevice + ko (" → 지금 ") + takeDevice
+                           + ko (" (설정 › 오디오에서 바꿉니다)"));
+        if (firstOutput != outputBox.getText())
+            different.add (ko ("테스트 출력: 첫 녹음 ") + firstOutput + ko (" → 지금 ") + outputBox.getText());
+        if (firstReturn != returnBox.getText())
+            different.add (ko ("리턴 입력: 첫 녹음 ") + firstReturn + ko (" → 지금 ") + returnBox.getText());
+        if (std::abs (firstLevel - s.levelDb) > 0.01f)
+            different.add (ko ("테스트 레벨: 첫 녹음 ") + String (firstLevel, 1) + ko (" dB → 지금 ") + String (s.levelDb, 1) + " dB");
+
+        if (! different.isEmpty())
+        {
+            restoreOutput = firstOutput;
+            restoreReturn = firstReturn;
+            restoreLevel = firstLevel;
+            raiseButton.setVisible (false);
+            restoreButton.setVisible (true);
+            setVerdict (ko ("✗ 첫 녹음과 설정이 다릅니다 · '첫 설정으로 복원'을 누르세요"), Theme::danger);
+            return resultText.setText (ko ("한 모델에 들어가는 녹음은 모두 같은 조건이어야 합니다. 첫 녹음과 다른 것:\n- ")
+                                       + different.joinIntoString ("\n- ")
+                                       + ko ("\n\n'첫 설정으로 복원'은 테스트 출력 · 리턴 입력 · 테스트 레벨을 되돌립니다. 입력 게인과 볼륨 노브도 "
+                                             "첫 녹음 때 자리에 있어야 합니다. 첫 녹음 뒤에 그 노브를 돌렸다면, 지금까지의 녹음은 조건이 달라 "
+                                             "'세션 나가기'로 나가 같은 페달을 새로 시작하세요."));
+        }
     }
+    restoreButton.setVisible (false);
 
     if (const auto error = capture.start (s, device->getCurrentSampleRate()); error.isNotEmpty())
         return resultText.setText (error);
@@ -1002,6 +1145,11 @@ void CaptureComponent::finishCapture()
 
     text << (writeError.isEmpty() ? ko ("저장: ") + wav.getFullPathName() : ko ("output.wav를 저장하지 못했습니다")) << "\n";
 
+    raiseButton.setVisible (false);
+    if (driveFolder != File() && ! analysis.passed()
+        && std::any_of (analysis.problems.begin(), analysis.problems.end(), [] (const String& p) { return p.startsWith ("NO SIGNAL"); }))
+        offerRaise (text);
+
     if (! jsonWritten)
         text << ko ("capture.json을 저장하지 못했습니다\n");
 
@@ -1104,6 +1252,11 @@ void CaptureComponent::updateButtons()
                                                        &settingBox, &settingHint, &notesLabel, &notesEditor, &returnMeter })
         c->setVisible (! guided);
     verdict.setVisible (guided);
+    if (! guided)
+    {
+        restoreButton.setVisible (false);
+        raiseButton.setVisible (false);
+    }
     progressBar.setVisible (! guided || running);
     if (guided != laidOutGuided)
     {
@@ -1537,6 +1690,9 @@ void CaptureComponent::layoutGuided (Rectangle<int> area)
         cancelButton.setBounds (r.removeFromLeft (80));
         r.removeFromLeft (8);
         folderButton.setBounds (r.removeFromLeft (100));
+        r.removeFromLeft (8);
+        raiseButton.setBounds (r.getX(), r.getY(), 170, r.getHeight());   // shares the place of the restore button
+        restoreButton.setBounds (r.removeFromLeft (170));
         trainButton.setBounds (r.removeFromRight (150));
     }
     area.removeFromTop (8);
